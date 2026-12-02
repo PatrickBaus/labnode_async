@@ -45,23 +45,23 @@ The connection takes care of enumerating the Labnode and returns the correct Lab
 <section id="basic-example">
 <h2>Basic Example<a class="headerlink" href="#basic-example" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env python3</span>
-<span class="sd">&quot;&quot;&quot;This is simple example that queries the Labnode for some basic information about itself.&quot;&quot;&quot;</span>
+<span class="sd">"""This is simple example that queries the Labnode for some basic information about itself."""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">labnode_async</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPConnection</span><span class="p">,</span> <span class="n">PidController</span>
 
 
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Connect to the labnode and run the example.&quot;&quot;&quot;</span>
-    <span class="n">connection</span> <span class="o">=</span> <span class="n">IPConnection</span><span class="p">(</span><span class="n">hostname</span><span class="o">=</span><span class="s2">&quot;localhost&quot;</span><span class="p">)</span>
-    <span class="c1"># connection = SerialConnection(url=&quot;/dev/ttyACM0&quot;)  # Alternative serial connection</span>
+<span class="w">    </span><span class="sd">"""Connect to the labnode and run the example."""</span>
+    <span class="n">connection</span> <span class="o">=</span> <span class="n">IPConnection</span><span class="p">(</span><span class="n">hostname</span><span class="o">=</span><span class="s2">"localhost"</span><span class="p">)</span>
+    <span class="c1"># connection = SerialConnection(url="/dev/ttyACM0")  # Alternative serial connection</span>
     <span class="n">device</span><span class="p">:</span> <span class="n">PidController</span>
     <span class="k">async</span> <span class="k">with</span> <span class="n">connection</span> <span class="k">as</span> <span class="n">device</span><span class="p">:</span>
         <span class="c1"># Test getters</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Controller hardware version: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">device</span><span class="o">.</span><span class="n">get_hardware_version</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Controller software version: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">device</span><span class="o">.</span><span class="n">get_software_version</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Controller serial number: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">device</span><span class="o">.</span><span class="n">get_serial</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Controller UUID: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">device</span><span class="o">.</span><span class="n">get_uuid</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Controller hardware version: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">device</span><span class="o">.</span><span class="n">get_hardware_version</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Controller software version: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">device</span><span class="o">.</span><span class="n">get_software_version</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Controller serial number: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">device</span><span class="o">.</span><span class="n">get_serial</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Controller UUID: </span><span class="si">{</span><span class="k">await</span><span class="w"> </span><span class="n">device</span><span class="o">.</span><span class="n">get_uuid</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 
 <span class="c1"># Start the main loop and run the async loop forever</span>

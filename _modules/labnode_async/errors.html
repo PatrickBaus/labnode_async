@@ -52,69 +52,69 @@
 <span class="c1"># along with this program.  If not, see &lt;http://www.gnu.org/licenses/&gt;.</span>
 <span class="c1">#</span>
 <span class="c1"># ##### END GPL LICENSE BLOCK #####</span>
-<span class="sd">&quot;&quot;&quot;Custom errors raised by Labnodes.&quot;&quot;&quot;</span>
+<span class="sd">"""Custom errors raised by Labnodes."""</span>
 
 
 <div class="viewcode-block" id="LabnodeException">
 <a class="viewcode-back" href="../../modules.html#labnode_async.errors.LabnodeException">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">LabnodeException</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The base exception class for all errors thrown by labnode_async.</span>
-<span class="sd">    &quot;&quot;&quot;</span></div>
+<span class="sd">    """</span></div>
 
 
 
 <div class="viewcode-block" id="PidNotInitializedError">
 <a class="viewcode-back" href="../../modules.html#labnode_async.errors.PidNotInitializedError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PidNotInitializedError</span><span class="p">(</span><span class="n">LabnodeException</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Raised by the controller if the PID parameters have not been initialized, yet the controller was turned on</span>
-<span class="sd">    &quot;&quot;&quot;</span></div>
+<span class="sd">    """</span></div>
 
 
 
 <div class="viewcode-block" id="InvalidReplyError">
 <a class="viewcode-back" href="../../modules.html#labnode_async.errors.InvalidReplyError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">InvalidReplyError</span><span class="p">(</span><span class="n">LabnodeException</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Raised if the Reply from the Labnode matched our request id, yet did not contain a reply to the request made.</span>
-<span class="sd">    &quot;&quot;&quot;</span></div>
+<span class="sd">    """</span></div>
 
 
 
 <div class="viewcode-block" id="InvalidModeError">
 <a class="viewcode-back" href="../../modules.html#labnode_async.errors.InvalidModeError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">InvalidModeError</span><span class="p">(</span><span class="n">LabnodeException</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Raised if the labnode cannot execute the command, because it is not set to the right operating mode.</span>
-<span class="sd">    &quot;&quot;&quot;</span></div>
+<span class="sd">    """</span></div>
 
 
 
 <div class="viewcode-block" id="FunctionNotImplementedError">
 <a class="viewcode-back" href="../../modules.html#labnode_async.errors.FunctionNotImplementedError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FunctionNotImplementedError</span><span class="p">(</span><span class="n">LabnodeException</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Raised if the Labnode recognises the command, but the function is not supported in this firmware.</span>
-<span class="sd">    &quot;&quot;&quot;</span></div>
+<span class="sd">    """</span></div>
 
 
 
 <div class="viewcode-block" id="InvalidCommandError">
 <a class="viewcode-back" href="../../modules.html#labnode_async.errors.InvalidCommandError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">InvalidCommandError</span><span class="p">(</span><span class="n">LabnodeException</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Raised if the Labnode does not recognise the command.</span>
-<span class="sd">    &quot;&quot;&quot;</span></div>
+<span class="sd">    """</span></div>
 
 
 
 <div class="viewcode-block" id="InvalidFormatError">
 <a class="viewcode-back" href="../../modules.html#labnode_async.errors.InvalidFormatError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">InvalidFormatError</span><span class="p">(</span><span class="n">LabnodeException</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Raised if the request does not have the correct formatting. Typically, the wrong datatype.</span>
-<span class="sd">    &quot;&quot;&quot;</span></div>
+<span class="sd">    """</span></div>
 
 </pre></div>
 

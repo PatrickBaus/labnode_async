@@ -52,18 +52,18 @@
 <span class="c1"># along with this program.  If not, see &lt;http://www.gnu.org/licenses/&gt;.</span>
 <span class="c1">#</span>
 <span class="c1"># ##### END GPL LICENSE BLOCK #####</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 <span class="sd">All device and command specific constants are found here. All setters are positive integers, while getters are negative.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntEnum</span><span class="p">,</span> <span class="n">unique</span>
 
 
 <div class="viewcode-block" id="FunctionID">
 <a class="viewcode-back" href="../../modules.html#labnode_async.devices.FunctionID">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FunctionID</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    These are the function calls supported by all Labnodes.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">REQUEST_ID</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">SET_SERIAL_NUMBER</span> <span class="o">=</span> <span class="mi">12</span>
@@ -85,9 +85,9 @@
 <a class="viewcode-back" href="../../modules.html#labnode_async.devices.PidFunctionID">[docs]</a>
 <span class="nd">@unique</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">PidFunctionID</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    These are the function calls supported by the Labnode PID controllers.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">REQUEST_ID</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">SET_INPUT</span> <span class="o">=</span> <span class="mi">1</span>
@@ -152,9 +152,9 @@
 
 <span class="nd">@unique</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ErrorCode</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Error codes raised by Labnodes.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">INVALID_PARAMETER_TYPE</span> <span class="o">=</span> <span class="mi">248</span>
     <span class="n">ACK</span> <span class="o">=</span> <span class="mi">249</span>
@@ -169,9 +169,9 @@
 <a class="viewcode-back" href="../../modules.html#labnode_async.devices.DeviceIdentifier">[docs]</a>
 <span class="nd">@unique</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">DeviceIdentifier</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The device codes used by all Labnodes to identify themselves.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">PID</span> <span class="o">=</span> <span class="mi">0</span></div>
 
