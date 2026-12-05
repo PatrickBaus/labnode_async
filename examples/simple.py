@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """This is simple example that queries the Labnode for some basic information about itself."""
+
 import asyncio
 
 from labnode_async import IPConnection, PidController
