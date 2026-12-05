@@ -228,8 +228,10 @@ class Connection:  # pylint: disable=too-many-instance-attributes
     def _start_probe(self, idle: float, timeout: float) -> None:
         """
         Probe the Labnode, if it was idle for `idle` seconds. This is the fallback for operating systems, that do not
-        support TCP keepalive with custom timings. If the probe is not answered within `timeout` seconds, the Labnode
-        is gone and the connection is closed, as if the remote endpoint had closed it.
+        support TCP keepalive with custom timings or TCP_USER_TIMEOUT. If the probe is not answered within `timeout`
+        seconds, the Labnode is gone and the connection is closed, as if the remote endpoint had closed it. The
+        Labnode is idle, if nothing was received, so this also detects a Labnode, that vanished while a request was
+        waiting for its answer.
 
         Parameters
         ----------

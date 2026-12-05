@@ -30,7 +30,7 @@ LOGGER = "labnode_async"
 PROBE = {FunctionID.GET_API_VERSION.value: None}
 
 
-def options_of(connection: IPConnection) -> tuple[int, int, int, int]:
+def options_of(connection: IPConnection) -> tuple[int, int, int, int, int]:
     """The keepalive options of the socket of a connection"""
     sock = getattr(connection, "_Connection__writer").get_extra_info("socket")
     return (
@@ -38,13 +38,21 @@ def options_of(connection: IPConnection) -> tuple[int, int, int, int]:
         sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE),
         sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL),
         sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT),
+        sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_USER_TIMEOUT),
     )
 
 
 @pytest.fixture(name="unsupported")
 def unsupported_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
     """An operating system, that cannot set the timings of TCP keepalive."""
-    for name in ("TCP_KEEPIDLE", "TCP_KEEPALIVE", "TCP_KEEPINTVL", "TCP_KEEPCNT", "SIO_KEEPALIVE_VALS"):
+    for name in (
+        "TCP_KEEPIDLE",
+        "TCP_KEEPALIVE",
+        "TCP_KEEPINTVL",
+        "TCP_KEEPCNT",
+        "TCP_USER_TIMEOUT",
+        "SIO_KEEPALIVE_VALS",
+    ):
         monkeypatch.delattr(socket, name, raising=False)
 
 
@@ -98,7 +106,7 @@ def test_requests() -> None:
 def test_keepalive_is_enabled_on_the_socket() -> None:
     """The options are set on the socket of the connection. Without other settings, the defaults are used."""
 
-    async def scenario(**settings: Any) -> tuple[int, int, int, int]:
+    async def scenario(**settings: Any) -> tuple[int, int, int, int, int]:
         async with FakeLabnode() as labnode:
             connection = IPConnection(HOST, labnode.port, **settings)
             await connection.connect()
@@ -108,8 +116,8 @@ def test_keepalive_is_enabled_on_the_socket() -> None:
                 await connection.disconnect()
 
     assert (DEFAULT_KEEPALIVE_IDLE, DEFAULT_KEEPALIVE_INTERVAL, DEFAULT_KEEPALIVE_COUNT) == (10, 5, 3)
-    assert asyncio.run(scenario()) == (1, 10, 5, 3)
-    assert asyncio.run(scenario(keepalive_idle=30, keepalive_interval=2.4, keepalive_count=7)) == (1, 30, 2, 7)
+    assert asyncio.run(scenario()) == (1, 10, 5, 3, 25000)
+    assert asyncio.run(scenario(keepalive_idle=30, keepalive_interval=2.4, keepalive_count=7)) == (1, 30, 2, 7, 44000)
 
 
 @pytest.mark.skipif(not hasattr(socket, "TCP_KEEPIDLE"), reason="Linux only")
@@ -134,6 +142,7 @@ def test_keepalive_on_linux(monkeypatch: pytest.MonkeyPatch, unsupported: None) 
     monkeypatch.setattr(socket, "TCP_KEEPIDLE", 4, raising=False)
     monkeypatch.setattr(socket, "TCP_KEEPINTVL", 5, raising=False)
     monkeypatch.setattr(socket, "TCP_KEEPCNT", 6, raising=False)
+    monkeypatch.setattr(socket, "TCP_USER_TIMEOUT", 18, raising=False)
     sock = FakeSocket()
     assert enable_tcp_keepalive(sock, 0.2, 1.6, 0)
     assert sock.options == {
@@ -141,17 +150,22 @@ def test_keepalive_on_linux(monkeypatch: pytest.MonkeyPatch, unsupported: None) 
         (socket.IPPROTO_TCP, 4): 1,
         (socket.IPPROTO_TCP, 5): 2,
         (socket.IPPROTO_TCP, 6): 1,
+        # The data may stay unacknowledged as long as keepalive waits, in milliseconds of the rounded values
+        (socket.IPPROTO_TCP, 18): 3000,
     }
 
 
 def test_keepalive_on_macos(monkeypatch: pytest.MonkeyPatch, unsupported: None) -> None:
-    """macOS calls the idle time TCP_KEEPALIVE"""
+    """
+    macOS calls the idle time TCP_KEEPALIVE. It has no TCP_USER_TIMEOUT, so data, that is not acknowledged, would be
+    retransmitted for minutes. The probe of the application must detect it, so keepalive does not count as configured.
+    """
     del unsupported
     monkeypatch.setattr(socket, "TCP_KEEPALIVE", 0x10, raising=False)
     monkeypatch.setattr(socket, "TCP_KEEPINTVL", 0x101, raising=False)
     monkeypatch.setattr(socket, "TCP_KEEPCNT", 0x102, raising=False)
     sock = FakeSocket()
-    assert enable_tcp_keepalive(sock, 10, 5, 3)
+    assert not enable_tcp_keepalive(sock, 10, 5, 3)
     assert sock.options == {
         (socket.SOL_SOCKET, socket.SO_KEEPALIVE): 1,
         (socket.IPPROTO_TCP, 0x10): 10,
@@ -244,7 +258,7 @@ def test_an_idle_labnode_is_probed(unsupported: None, caplog: pytest.LogCaptureF
             return requests[:3]
 
     assert asyncio.run(scenario()) == [PROBE] * 3
-    assert "TCP keepalive is not supported for host '127.0.0.1:" in caplog.text
+    assert "TCP keepalive cannot be fully configured for host '127.0.0.1:" in caplog.text
 
 
 def test_a_labnode_without_a_socket_is_probed(monkeypatch: pytest.MonkeyPatch) -> None:
