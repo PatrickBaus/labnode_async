@@ -285,12 +285,15 @@ class Connection:  # pylint: disable=too-many-instance-attributes
     ) -> dict[int, Any] | None:
         if not self.is_connected:
             raise NotConnectedError("Not connected")
-        assert self.__writer is not None  # already done in self.is_connected
 
         # If we are waiting for a response, send the request, then pass on the response as a future
         request_id = await self.__request_id_queue.get()
         self.__request_id_queue.task_done()
         try:
+            if not self.is_connected:
+                # The connection was closed, while waiting for a free request id
+                raise NotConnectedError("Not connected")
+            assert self.__writer is not None  # Tell the type checker, what self.is_connected has checked
             data[FunctionID.REQUEST_ID] = request_id
             self.__logger.debug("Sending data: %(payload)s", {"payload": data})
             request = self.__encode_data(cbor.dumps(data))
