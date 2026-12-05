@@ -87,6 +87,9 @@ class Connection:  # pylint: disable=too-many-instance-attributes
 
         self.timeout = timeout
         self._read_lock = asyncio.Lock()  # We need to lock the asyncio stream reader
+        # Only one coroutine may connect at a time. This must not be the read lock, because that one is held by the
+        # main loop, while it waits for data.
+        self._connect_lock = asyncio.Lock()
         self.__pending_requests: dict[int, asyncio.Future] = {}
 
         self.__logger = logging.getLogger(__name__)

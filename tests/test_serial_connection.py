@@ -54,6 +54,7 @@ def test_requests(ports: list[dict[str, Any]]) -> None:
         async with FakeLabnode() as labnode:
             connection = SerialConnection(str(labnode.port), timeout=3, parity="E")
             await connection.connect()
+            await connection.connect()
             assert connection.is_connected
             result = await connection.send_request(QUERY, response_expected=True)
             await connection.disconnect()
