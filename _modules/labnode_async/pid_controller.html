@@ -176,6 +176,16 @@
 <span class="sd">            If the key is not found in the dict, we will raise a TypeError</span>
 
 <span class="sd">        """</span>
+        <span class="c1"># If the controller cannot parse the packet, it will answer with an INVALID_FORMAT error</span>
+        <span class="c1"># and throw away the input, so we do not get a reply to our request.</span>
+        <span class="k">if</span> <span class="n">PidFunctionID</span><span class="o">.</span><span class="n">INVALID_FORMAT</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">InvalidFormatError</span><span class="p">(</span><span class="s2">"Invalid data format. Check the datatype"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+            <span class="c1"># This can only happen, if another process is using the same sequence_number</span>
+            <span class="k">raise</span> <span class="n">InvalidReplyError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Invalid reply received for request id </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">. Is someone using the same socket? Data: </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+
         <span class="k">if</span> <span class="n">key</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="c1"># We have a setter</span>
             <span class="n">status</span> <span class="o">=</span> <span class="n">ErrorCode</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
@@ -195,16 +205,6 @@
                 <span class="k">raise</span> <span class="n">FunctionNotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The function </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> is not implemented"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">status</span> <span class="ow">is</span> <span class="n">ErrorCode</span><span class="o">.</span><span class="n">DEPRECATED</span><span class="p">:</span>
                 <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The function </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> is deprecated"</span><span class="p">,</span> <span class="ne">DeprecationWarning</span><span class="p">)</span>
-
-        <span class="c1"># If the controller cannot parse the packet, it will answer with an INVALID_FORMAT error</span>
-        <span class="c1"># and throw away the input, so we do not get a reply to our request.</span>
-        <span class="k">if</span> <span class="n">PidFunctionID</span><span class="o">.</span><span class="n">INVALID_FORMAT</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">InvalidFormatError</span><span class="p">(</span><span class="s2">"Invalid data format. Check the datatype"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
-            <span class="c1"># This can only happen, if another process is using the same sequence_number</span>
-            <span class="k">raise</span> <span class="n">InvalidReplyError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Invalid reply received for request id </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">. Is someone using the same socket? Data: </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__send_single_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
         <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_multi_request</span><span class="p">(</span>
@@ -998,7 +998,7 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__send_single_request</span><span class="p">(</span><span class="n">PidFunctionID</span><span class="o">.</span><span class="n">SET_FALLBACK_UPDATE_INTERVAL</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">))</span>
         <span class="k">except</span> <span class="n">InvalidFormatError</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid calibration offset"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid update interval"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
 
 
 <div class="viewcode-block" id="PidController.get_secondary_pid_update_interval">
