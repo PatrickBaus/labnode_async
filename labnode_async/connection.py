@@ -335,6 +335,9 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             pass
         finally:
             self.__running_tasks.clear()
+            if self.__writer is not None:
+                # The main loop was cancelled before it started, so it could not close the transport
+                await self.__close_transport()
 
     async def __close_transport(self) -> None:
         # Flush data
