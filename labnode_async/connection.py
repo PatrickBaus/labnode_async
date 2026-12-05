@@ -336,7 +336,16 @@ class Connection:  # pylint: disable=too-many-instance-attributes
                 async with self._read_lock:
                     # Always true, because the function is only called by __main_loop()
                     assert self.__reader is not None
-                    data = await self.__reader.readuntil(self._SEPARATOR)
+                    try:
+                        data = await self.__reader.readuntil(self._SEPARATOR)
+                    except asyncio.LimitOverrunError as exc:
+                        # The packet is larger than the buffer of the reader. It stays in the buffer, so it must be
+                        # dropped, or else the same error is raised again and again and no more packets are read.
+                        self.__logger.error(
+                            "Dropping %i bytes of an oversized packet from '%s'.", exc.consumed, self.endpoint
+                        )
+                        await self.__reader.readexactly(exc.consumed)
+                        continue
                 self.__last_received = asyncio.get_running_loop().time()
                 self.__logger.debug("Received COBS encoded data: %(data)s", {"data": data.hex()})
                 data = self.__decode_data(data)
