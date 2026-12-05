@@ -24,7 +24,7 @@ import errno
 import logging
 from asyncio import StreamReader, StreamWriter
 from types import TracebackType
-from typing import Any, AsyncIterator, Type, cast
+from typing import Any, AsyncIterator, Coroutine, Type, cast
 
 import cbor2 as cbor
 
@@ -202,7 +202,22 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         self.__reader, self.__writer = reader, writer
 
         self.__last_received = asyncio.get_running_loop().time()
-        self.__running_tasks.add(asyncio.create_task(self.__main_loop()))
+        self.__start_task(self.__main_loop())
+
+    def __start_task(self, coro: Coroutine[Any, Any, None]) -> None:
+        task = asyncio.create_task(coro)
+        self.__running_tasks.add(task)
+        # Do not keep the tasks of connections, that were closed by the remote endpoint
+        task.add_done_callback(self.__running_tasks.discard)
+
+    async def _wait_for_teardown(self) -> None:
+        """
+        Wait until a connection, that is being closed, is gone. A connection, that was lost, is no longer connected, but
+        its main loop is still closing the transport. A new connection must not be established before that is done,
+        because the main loop would close the new connection instead.
+        """
+        if self.__running_tasks:
+            await asyncio.wait(self.__running_tasks)
 
     def _start_probe(self, idle: float, timeout: float) -> None:
         """
@@ -217,7 +232,7 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         timeout: float
             The time in seconds, after which an unanswered probe closes the connection
         """
-        self.__running_tasks.add(asyncio.create_task(self.__probe_loop(idle, timeout)))
+        self.__start_task(self.__probe_loop(idle, timeout))
 
     async def __probe_loop(self, idle: float, timeout: float) -> None:
         loop = asyncio.get_running_loop()
@@ -378,19 +393,23 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         Closes the connection. Returns early if the connection is not up.
         """
         if not self.is_connected:
+            # The connection might have been lost and is still being closed
+            await self._wait_for_teardown()
             return
         # Cancel the main task, which will shut down the transport via __close_transport()
-        for task in self.__running_tasks:
+        tasks = list(self.__running_tasks)
+        for task in tasks:
             task.cancel()
         try:
-            await asyncio.gather(*self.__running_tasks)
-        except asyncio.CancelledError:
-            pass
+            # Wait for all tasks. The main loop needs longer than the probe, because it closes the transport.
+            results = await asyncio.gather(*tasks, return_exceptions=True)
         finally:
-            self.__running_tasks.clear()
             if self.__writer is not None:
                 # The main loop was cancelled before it started, so it could not close the transport
                 await self.__close_transport()
+        for result in results:
+            if isinstance(result, Exception):
+                raise result  # The transport could not be closed
 
     async def __close_transport(self) -> None:
         # Flush data

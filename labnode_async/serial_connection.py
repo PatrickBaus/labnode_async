@@ -112,6 +112,7 @@ class SerialConnection(Connection):
         async with self._connect_lock:
             if self.is_connected:
                 return
+            await self._wait_for_teardown()  # of a connection, that was lost
 
             reader, writer = await serial_asyncio.open_serial_connection(**self.__tty_kwargs)
             self.__logger.info("Labnode serial connection established to port '%s'", self.tty)
