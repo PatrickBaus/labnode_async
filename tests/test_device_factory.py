@@ -24,3 +24,16 @@ def test_an_unknown_device_is_rejected() -> None:
     """Nothing is registered with a new factory."""
     with pytest.raises(ValueError, match="No device available for id 0"):
         DeviceFactory().get(DeviceIdentifier.PID, cast(Any, object()))
+
+
+def test_register_returns_the_device_class() -> None:
+    """register() returns the class, so it can be used as a class decorator, and the factory creates it."""
+    factory = DeviceFactory()
+
+    @factory.register
+    class CustomPidController(PidController):  # pylint: disable=too-many-ancestors
+        """A device class registered with the decorator."""
+
+    assert CustomPidController.__name__ == "CustomPidController"
+    device = factory.get(DeviceIdentifier.PID, cast(Any, object()), api_version=(0, 12, 0))
+    assert isinstance(device, CustomPidController)
