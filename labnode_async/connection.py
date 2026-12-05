@@ -74,6 +74,7 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             the timeout in seconds used when making queries or connection attempts
         """
         self.__running_tasks: set[asyncio.Task] = set()
+        self.__last_received = 0.0  # The time of the event loop, when the last packet was received
         self.__reader: asyncio.StreamReader | None = None
         self.__writer: asyncio.StreamWriter | None = None
         self.__request_id_queue: asyncio.Queue[int] = asyncio.Queue(maxsize=24)
@@ -197,7 +198,45 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         """
         self.__reader, self.__writer = reader, writer
 
+        self.__last_received = asyncio.get_running_loop().time()
         self.__running_tasks.add(asyncio.create_task(self.__main_loop()))
+
+    def _start_probe(self, idle: float, timeout: float) -> None:
+        """
+        Probe the Labnode, if it was idle for `idle` seconds. This is the fallback for operating systems, that do not
+        support TCP keepalive with custom timings. If the probe is not answered within `timeout` seconds, the Labnode
+        is gone and the connection is closed, as if the remote endpoint had closed it.
+
+        Parameters
+        ----------
+        idle: float
+            The time in seconds without data from the Labnode, before it is probed
+        timeout: float
+            The time in seconds, after which an unanswered probe closes the connection
+        """
+        self.__running_tasks.add(asyncio.create_task(self.__probe_loop(idle, timeout)))
+
+    async def __probe_loop(self, idle: float, timeout: float) -> None:
+        loop = asyncio.get_running_loop()
+        while "connected":
+            idle_for = loop.time() - self.__last_received
+            if idle_for < idle:
+                await asyncio.sleep(idle - idle_for)
+                continue
+            self.__logger.debug("Probing the idle Labnode at '%s'", self.endpoint)
+            try:
+                # A harmless query. A single request suffices, because TCP retransmits it, if it is lost.
+                await self.__send_request({FunctionID.GET_API_VERSION: None}, True, timeout)
+            except asyncio.TimeoutError:
+                self.__logger.error(
+                    "The Labnode at '%s' did not answer the probe. Closing the connection.", self.endpoint
+                )
+                assert self.__writer is not None  # The connection is still open, because the request timed out
+                # The reader sees the end of the stream, so the main loop closes the connection as usual
+                self.__writer.transport.abort()
+                return
+            except ConnectionError:
+                return  # The connection was closed in the meantime
 
     async def send_request(
         self, data: dict[FunctionID | int, Any], response_expected: bool = False
@@ -216,6 +255,11 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         dict
             A dictionary with results and/or ACKs. They dictionary keys are the FunctionIDs of the request.
         """
+        return await self.__send_request(data, response_expected, self.__timeout)
+
+    async def __send_request(
+        self, data: dict[FunctionID | int, Any], response_expected: bool, timeout: float | None
+    ) -> dict[int, Any] | None:
         if not self.is_connected:
             raise NotConnectedError("Not connected")
         assert self.__writer is not None  # already done in self.is_connected
@@ -235,7 +279,7 @@ class Connection:  # pylint: disable=too-many-instance-attributes
                 self.__pending_requests[request_id] = asyncio.Future()
                 try:
                     # wait_for() blocks until the request is done if timeout is None
-                    response = await asyncio.wait_for(self.__pending_requests[request_id], self.__timeout)
+                    response = await asyncio.wait_for(self.__pending_requests[request_id], timeout)
                 finally:
                     # Cleanup. Note: The request_id, might not be in the dict anymore, because
                     # if the remote endpoint shuts down the connection, __close_transport() is called,
@@ -270,6 +314,7 @@ class Connection:  # pylint: disable=too-many-instance-attributes
                     # Always true, because the function is only called by __main_loop()
                     assert self.__reader is not None
                     data = await self.__reader.readuntil(self._SEPARATOR)
+                self.__last_received = asyncio.get_running_loop().time()
                 self.__logger.debug("Received COBS encoded data: %(data)s", {"data": data.hex()})
                 data = self.__decode_data(data)
                 self.__logger.debug("Unpacked CBOR encoded data: %(data)s", {"data": data.hex()})
@@ -278,8 +323,9 @@ class Connection:  # pylint: disable=too-many-instance-attributes
 
                 # TODO: Add some pydantic type checking here
                 yield result
-            except (asyncio.exceptions.IncompleteReadError, ConnectionResetError):
-                # the remote endpoint closed the connection
+            except (asyncio.exceptions.IncompleteReadError, OSError):
+                # the remote endpoint closed the connection, or the TCP keepalive of the operating system failed the
+                # socket with ETIMEDOUT, because the remote endpoint vanished
                 self.__logger.error(
                     "Labnode serial connection: The remote endpoint '%s' closed the connection.", self.endpoint
                 )
@@ -318,6 +364,10 @@ class Connection:  # pylint: disable=too-many-instance-attributes
                 # Read packets from the socket and process them.
                 await self.__process_packet(packet)
         finally:
+            # Stop the probe, if there is one
+            for task in self.__running_tasks:
+                if task is not asyncio.current_task():
+                    task.cancel()
             await self.__close_transport()
 
     async def disconnect(self) -> None:
@@ -354,8 +404,10 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             # Ignore connection related errors, because we are dropping the connection anyway
             pass
         except OSError as exc:
-            if exc.errno == errno.ENOTCONN:
-                pass  # Socket is no longer connected, so we can't send the EOF.
+            if exc.errno in (errno.ENOTCONN, errno.ETIMEDOUT):
+                # Socket is no longer connected, so we can't send the EOF. ETIMEDOUT is raised, if the TCP keepalive
+                # of the operating system has declared the remote endpoint dead.
+                pass
             else:
                 raise
         finally:
