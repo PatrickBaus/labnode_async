@@ -107,9 +107,9 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         await self.connect()
         try:
             return await self._get_device()
-        except BaseException:
+        except BaseException as exc:
             # __aexit__() is not called, if __aenter__() fails, so the connection would stay open
-            await self.disconnect()
+            await self.__aexit__(type(exc), exc, exc.__traceback__)
             raise
 
     async def __aexit__(
