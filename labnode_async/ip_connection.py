@@ -181,6 +181,7 @@ class IPConnection(Connection):
         async with self._connect_lock:
             if self.is_connected:
                 return
+            await self._wait_for_teardown()  # of a connection, that was lost
 
             # wait_for() blocks until the request is done if timeout is None
             reader, writer = await asyncio.wait_for(asyncio.open_connection(*self.__host), self.timeout)
