@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>labnode_async.pid_controller &#8212; labnode_async v1.0.1.dev4 documentation</title>
+    <title>labnode_async.pid_controller &#8212; labnode_async v1.1.1.dev1 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/nature.css?v=279e0f84" />
-    <script src="../../_static/documentation_options.js?v=03b83a3c"></script>
+    <script src="../../_static/documentation_options.js?v=277d0e0d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -22,7 +22,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev4 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.1.1.dev1 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.pid_controller</a></li> 
       </ul>
@@ -102,6 +102,7 @@
 <span class="sd">    """</span>
 
     <span class="n">__DEVICE_IDENTIFIER</span> <span class="o">=</span> <span class="n">DeviceIdentifier</span><span class="o">.</span><span class="n">PID</span>
+    <span class="n">__DEVICE_NAME</span> <span class="o">=</span> <span class="s2">"PID Controller"</span>
 
 <div class="viewcode-block" id="PidController.device_identifier">
 <a class="viewcode-back" href="../../modules.html#labnode_async.PidController.device_identifier">[docs]</a>
@@ -110,6 +111,15 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">device_identifier</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DeviceIdentifier</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The device identifier used to identify the device type"""</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">__DEVICE_IDENTIFIER</span></div>
+
+
+<div class="viewcode-block" id="PidController.device_name">
+<a class="viewcode-back" href="../../modules.html#labnode_async.PidController.device_name">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="nd">@override</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">device_name</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The human-readable name of the device type"""</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">__DEVICE_NAME</span></div>
 
 
     <span class="n">_RAW_TO_UNIT</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">PidFunctionID</span><span class="p">,</span> <span class="n">Callable</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
@@ -1150,7 +1160,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev4 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.1.1.dev1 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.pid_controller</a></li> 
       </ul>
