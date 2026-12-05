@@ -17,6 +17,7 @@
 #
 # ##### END GPL LICENSE BLOCK #####
 """The ip connection module for all Labnodes"""
+
 from __future__ import annotations
 
 import asyncio

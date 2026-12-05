@@ -5,15 +5,13 @@ repos:
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
     -   id: check-executables-have-shebangs
-    -   id: check-shebang-scripts-are-executable
         # Check for invalid files
     -   id: check-toml
         # Check Python files
     -   id: end-of-file-fixer
-    -   id: fix-encoding-pragma
-        args: [--remove]
     -   id: mixed-line-ending
         args: [ --fix=lf ]
+    -   id: check-executables-have-shebangs
     -   id: requirements-txt-fixer
     -   id: trailing-whitespace
         args: [ --markdown-linebreak-ext=md ]
