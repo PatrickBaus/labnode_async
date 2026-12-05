@@ -371,11 +371,13 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             try:
                 # Get the future and mark it as done
                 future = self.__pending_requests[request_id]
-                if not future.cancelled():
+                # The future is done, if it was cancelled, or if the Labnode sent a second reply to the same request
+                if not future.done():
                     # TODO: Check for invalid commands and raise errors
                     future.set_result(data)
-            except KeyError:
-                # Drop the packet, because it is not our sequence number
+            except (KeyError, TypeError):
+                # Drop the packet, because it is not our sequence number. A TypeError is raised if the request id is
+                # not hashable, e.g. a list.
                 pass
 
     async def __main_loop(self) -> None:
