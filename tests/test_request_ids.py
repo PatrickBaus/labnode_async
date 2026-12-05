@@ -21,7 +21,8 @@ def test_a_request_waiting_for_a_request_id_fails_if_the_connection_is_closed() 
             requests = [asyncio.create_task(connection.send_request(QUERY, response_expected=True)) for _ in range(26)]
             await labnode.wait_for_requests(24)
             await connection.disconnect()
-            results = await asyncio.wait_for(asyncio.gather(*requests, return_exceptions=True), 1)
+            async with asyncio.timeout(1):
+                results = await asyncio.gather(*requests, return_exceptions=True)
             assert len(labnode.requests) == 24
             return results
 

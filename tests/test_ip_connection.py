@@ -315,7 +315,8 @@ def test_a_dead_labnode_is_detected_by_the_probe(unsupported: None, caplog: pyte
                 connection.send_request({FunctionID.GET_DEVICE_TYPE: None}, response_expected=True)
             )
             with pytest.raises(ConnectionError, match="closed"):
-                await asyncio.wait_for(request, 2)
+                async with asyncio.timeout(2):
+                    await request
             assert not connection.is_connected
             with pytest.raises(NotConnectedError):
                 await connection.send_request({FunctionID.GET_DEVICE_TYPE: None})
@@ -341,7 +342,8 @@ def test_the_probe_stops_if_the_connection_is_closed(unsupported: None, monkeypa
             with monkeypatch.context() as patch:
                 # The transport is closing
                 patch.setattr(IPConnection, "is_connected", property(lambda self: False))
-                await asyncio.wait_for(probe, 1)
+                async with asyncio.timeout(1):
+                    await probe
             assert not main_loop.done()
             await connection.disconnect()
             return labnode.requests, main_loop.cancelled()
