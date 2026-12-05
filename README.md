@@ -41,6 +41,10 @@ async with IPConnection("192.168.0.2") as device:
         ...
 ```
 
+Every device class names its type: `device_identifier()` returns the `DeviceIdentifier` reported by the Labnode, e.g.
+`DeviceIdentifier.PID`, and `device_name()` a human-readable name, e.g. `"PID Controller"`. Both are class methods, so
+they can be called on the class as well as on a device.
+
 See [examples/](/examples/) for more working examples.
 
 ## Versioning

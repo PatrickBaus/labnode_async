@@ -44,6 +44,16 @@ class Labnode(ABC):
             The device identifier version of the device
         """
 
+    @classmethod
+    @abstractmethod
+    def device_name(cls) -> str:
+        """
+        Returns
+        -------
+        str
+            The human-readable name of the device type, e.g. "PID Controller"
+        """
+
     @property
     def api_version(self) -> tuple[int, int, int]:
         """

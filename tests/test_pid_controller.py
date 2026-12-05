@@ -60,6 +60,8 @@ def test_properties() -> None:
     connection = FakeConnection()
     controller = PidController(connection, NEW_API)  # type: ignore[arg-type]
     assert PidController.device_identifier() is DeviceIdentifier.PID
+    assert PidController.device_name() == "PID Controller"
+    assert controller.device_name() == "PID Controller"
     assert controller.api_version == NEW_API
     assert controller.connection is connection  # type: ignore[comparison-overlap]
     assert str(controller) == "Labnode at FakeConnection"
