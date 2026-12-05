@@ -3,8 +3,6 @@ Tests of the base connection, that is shared by the IP and the serial connection
 Labnode on a local port.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 

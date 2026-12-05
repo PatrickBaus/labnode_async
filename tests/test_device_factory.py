@@ -2,8 +2,6 @@
 Tests of the device factory, that creates the device from its device id.
 """
 
-from __future__ import annotations
-
 from typing import Any, cast
 
 import pytest

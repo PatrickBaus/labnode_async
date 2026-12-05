@@ -22,9 +22,10 @@ from __future__ import annotations
 
 import logging
 import warnings
+from collections.abc import Callable
 from decimal import Decimal
 from enum import Enum, unique
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from .devices import DeviceIdentifier, ErrorCode, PidFunctionID

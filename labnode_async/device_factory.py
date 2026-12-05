@@ -22,7 +22,7 @@ The device factory which allows creating instances of Labnodes from their device
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Type, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from .devices import DeviceIdentifier
 from .labnode import Labnode
@@ -39,9 +39,9 @@ class DeviceFactory:
     """
 
     def __init__(self) -> None:
-        self.__available_devices: dict[DeviceIdentifier, Type[Labnode]] = {}
+        self.__available_devices: dict[DeviceIdentifier, type[Labnode]] = {}
 
-    def register(self, device: Type[Labnode]) -> None:
+    def register(self, device: type[Labnode]) -> None:
         """
         Register a driver with the factory. Should only be called in this file.
 

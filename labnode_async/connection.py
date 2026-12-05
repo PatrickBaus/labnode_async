@@ -18,14 +18,13 @@
 # ##### END GPL LICENSE BLOCK #####
 """All basic classes for connection can be found here"""
 
-from __future__ import annotations
-
 import asyncio
 import errno
 import logging
 from asyncio import StreamReader, StreamWriter
+from collections.abc import AsyncIterator, Coroutine
 from types import TracebackType
-from typing import Any, AsyncIterator, Coroutine, Type, cast
+from typing import Any, cast
 
 import cbor2 as cbor
 
@@ -114,7 +113,7 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             raise
 
     async def __aexit__(
-        self, exc_type: Type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
     ) -> None:
         await self.disconnect()
 

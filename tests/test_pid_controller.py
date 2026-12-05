@@ -2,8 +2,6 @@
 Tests of the PID controller. They use a connection, that records the requests and answers them like a Labnode.
 """
 
-from __future__ import annotations
-
 import asyncio
 import warnings
 from decimal import Decimal

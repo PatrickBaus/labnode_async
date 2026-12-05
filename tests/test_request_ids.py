@@ -2,8 +2,6 @@
 Tests of requests, that wait for a free request id.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 

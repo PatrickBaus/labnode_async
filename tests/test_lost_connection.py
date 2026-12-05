@@ -2,8 +2,6 @@
 Tests of a connection, that was lost and is used again.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 

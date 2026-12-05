@@ -2,8 +2,6 @@
 Tests of the context manager of a connection, if the Labnode cannot be enumerated.
 """
 
-from __future__ import annotations
-
 import asyncio
 
 import pytest

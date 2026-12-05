@@ -18,12 +18,10 @@
 # ##### END GPL LICENSE BLOCK #####
 """The ip connection module for all Labnodes"""
 
-from __future__ import annotations
-
 import asyncio
 import logging
 import socket
-from typing import Any, Tuple
+from typing import Any
 
 from .connection import Connection, NotConnectedError
 from .devices import FunctionID
@@ -153,7 +151,7 @@ class IPConnection(Connection):
             The number of unanswered probes, after which the Labnode is considered dead
         """
         super().__init__(timeout)
-        self.__host: Tuple[str, int] = hostname, port
+        self.__host: tuple[str, int] = hostname, port
         self.__keepalive = keepalive_idle, keepalive_interval, keepalive_count
         self.__logger = logging.getLogger(__name__)
         self.__logger.setLevel(logging.ERROR)  # Only log really important messages

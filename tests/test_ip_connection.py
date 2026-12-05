@@ -4,8 +4,6 @@ that vanished without closing the connection. The operating system does it with 
 it, the connection probes the Labnode itself.
 """
 
-from __future__ import annotations
-
 import asyncio
 import errno
 import logging
