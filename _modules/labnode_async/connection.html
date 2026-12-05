@@ -469,12 +469,16 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="c1"># This assertion is always true, because the function is only called by __main_loop(), which is started</span>
             <span class="c1"># after self.__writer is assigned.</span>
-            <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span><span class="o">.</span><span class="n">can_write_eof</span><span class="p">():</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span><span class="o">.</span><span class="n">write_eof</span><span class="p">()</span>
-            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span><span class="o">.</span><span class="n">drain</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span><span class="o">.</span><span class="n">wait_closed</span><span class="p">()</span>
+            <span class="n">writer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span>
+            <span class="k">assert</span> <span class="n">writer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">writer</span><span class="o">.</span><span class="n">can_write_eof</span><span class="p">():</span>
+                    <span class="n">writer</span><span class="o">.</span><span class="n">write_eof</span><span class="p">()</span>
+                <span class="k">await</span> <span class="n">writer</span><span class="o">.</span><span class="n">drain</span><span class="p">()</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="c1"># Always close the transport, even if the data cannot be flushed, or else the socket is leaked</span>
+                <span class="n">writer</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">await</span> <span class="n">writer</span><span class="o">.</span><span class="n">wait_closed</span><span class="p">()</span>
         <span class="k">except</span> <span class="ne">ConnectionError</span><span class="p">:</span>
             <span class="c1"># Ignore connection related errors, because we are dropping the connection anyway</span>
             <span class="k">pass</span>
