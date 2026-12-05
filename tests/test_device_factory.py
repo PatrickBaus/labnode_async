@@ -1,0 +1,28 @@
+"""
+Tests of the device factory, that creates the device from its device id.
+"""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+import pytest
+
+from labnode_async import PidController
+from labnode_async.device_factory import DeviceFactory, device_factory
+from labnode_async.devices import DeviceIdentifier
+
+
+def test_the_pid_controller_is_registered() -> None:
+    """The arguments are passed on to the device."""
+    connection = cast(Any, object())
+    device = device_factory.get(DeviceIdentifier.PID, connection, api_version=(0, 12, 0))
+    assert isinstance(device, PidController)
+    assert device.connection is connection
+    assert device.api_version == (0, 12, 0)
+
+
+def test_an_unknown_device_is_rejected() -> None:
+    """Nothing is registered with a new factory."""
+    with pytest.raises(ValueError, match="No device available for id 0"):
+        DeviceFactory().get(DeviceIdentifier.PID, cast(Any, object()))
