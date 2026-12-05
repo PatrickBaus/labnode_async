@@ -224,7 +224,7 @@
 <span class="sd">        Connect to the Labnode using an ip connection and start the connection listener. If the context manager is not</span>
 <span class="sd">        used, call this function first. If the connection is already up, it will return immediately.</span>
 <span class="sd">        """</span>
-        <span class="k">async</span> <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_lock</span><span class="p">:</span>
+        <span class="k">async</span> <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connect_lock</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_connected</span><span class="p">:</span>
                 <span class="k">return</span>
 
