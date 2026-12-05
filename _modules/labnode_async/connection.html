@@ -421,11 +421,13 @@
             <span class="k">try</span><span class="p">:</span>
                 <span class="c1"># Get the future and mark it as done</span>
                 <span class="n">future</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__pending_requests</span><span class="p">[</span><span class="n">request_id</span><span class="p">]</span>
-                <span class="k">if</span> <span class="ow">not</span> <span class="n">future</span><span class="o">.</span><span class="n">cancelled</span><span class="p">():</span>
+                <span class="c1"># The future is done, if it was cancelled, or if the Labnode sent a second reply to the same request</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">future</span><span class="o">.</span><span class="n">done</span><span class="p">():</span>
                     <span class="c1"># TODO: Check for invalid commands and raise errors</span>
                     <span class="n">future</span><span class="o">.</span><span class="n">set_result</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-                <span class="c1"># Drop the packet, because it is not our sequence number</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
+                <span class="c1"># Drop the packet, because it is not our sequence number. A TypeError is raised if the request id is</span>
+                <span class="c1"># not hashable, e.g. a list.</span>
                 <span class="k">pass</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__main_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
