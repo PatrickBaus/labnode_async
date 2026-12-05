@@ -194,8 +194,9 @@ class IPConnection(Connection):
                 return
             await self._wait_for_teardown()  # of a connection, that was lost
 
-            # wait_for() blocks until the request is done if timeout is None
-            reader, writer = await asyncio.wait_for(asyncio.open_connection(*self.__host), self.timeout)
+            # A timeout of None waits until the connection is established
+            async with asyncio.timeout(self.timeout):
+                reader, writer = await asyncio.open_connection(*self.__host)
             self.__logger.info("Labnode IP connection established to host '%s:%i'", *self.__host)
             await super()._connect(reader, writer)
 

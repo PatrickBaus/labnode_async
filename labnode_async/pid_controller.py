@@ -25,7 +25,7 @@ import warnings
 from collections.abc import Callable
 from decimal import Decimal
 from enum import Enum, unique
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 from uuid import UUID
 
 from .devices import DeviceIdentifier, ErrorCode, PidFunctionID
@@ -63,6 +63,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
     __DEVICE_IDENTIFIER = DeviceIdentifier.PID
 
     @classmethod
+    @override
     def device_identifier(cls) -> DeviceIdentifier:
         """The device identifier used to identify the device type"""
         return cls.__DEVICE_IDENTIFIER
@@ -219,6 +220,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
             return result
         return result
 
+    @override
     async def get_software_version(self) -> tuple[int, int, int]:
         """
         Get the firmware version running on the device. The response is a tuple of ints, that represents the version
@@ -231,6 +233,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """
         return await self.get_by_function_id(PidFunctionID.GET_SOFTWARE_VERSION)
 
+    @override
     async def get_hardware_version(self) -> tuple[int, int, int]:
         """
         Get the hardware revision of the device. The response is a tuple of ints, that represents the version number.
@@ -242,6 +245,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """
         return await self.get_by_function_id(PidFunctionID.GET_HARDWARE_VERSION)
 
+    @override
     async def get_serial(self) -> int:
         """
         Get the serial number of the device.
@@ -299,6 +303,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         mac = bytearray(mac)  # convert to bytearray, this also makes sure, that all values are in range(0, 256)
         await self.__send_single_request(PidFunctionID.SET_MAC_ADDRESS, mac)
 
+    @override
     async def get_uuid(self) -> UUID:
         """
         Get the universally unique identifier of the node.
@@ -320,6 +325,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         result = await self.get_by_function_id(PidFunctionID.GET_UUID)
         return UUID(bytes=bytes(result))
 
+    @override
     async def set_uuid(self, uuid: UUID) -> None:
         """
         Set the universally unique identifier of the node.
@@ -902,6 +908,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
             )
         return await self.get_by_function_id(PidFunctionID.GET_ACTIVE_CONNECTION_COUNT)
 
+    @override
     async def get_by_function_id(self, function_id: PidFunctionID | int) -> Any:
         """
         Query a value by function id, instead of calling the named function.

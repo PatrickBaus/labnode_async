@@ -252,7 +252,7 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             try:
                 # A harmless query. A single request suffices, because TCP retransmits it, if it is lost.
                 await self.__send_request({FunctionID.GET_API_VERSION: None}, True, timeout)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 self.__logger.error(
                     "The Labnode at '%s' did not answer the probe. Closing the connection.", self.endpoint
                 )
@@ -306,8 +306,9 @@ class Connection:  # pylint: disable=too-many-instance-attributes
                 # The future will be resolved by the main_loop() and __process_packet()
                 self.__pending_requests[request_id] = asyncio.Future()
                 try:
-                    # wait_for() blocks until the request is done if timeout is None
-                    response = await asyncio.wait_for(self.__pending_requests[request_id], timeout)
+                    # A timeout of None waits until the request is done
+                    async with asyncio.timeout(timeout):
+                        response = await self.__pending_requests[request_id]
                 finally:
                     # Cleanup. Note: The request_id, might not be in the dict anymore, because
                     # if the remote endpoint shuts down the connection, __close_transport() is called,
