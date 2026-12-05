@@ -8,7 +8,7 @@ import asyncio
 from typing import Any
 
 import pytest
-import serial_asyncio
+import serial_asyncio_fast
 
 from labnode_async import SerialConnection
 from labnode_async.connection import NotConnectedError
@@ -26,7 +26,7 @@ def ports_fixture(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
         opened.append(kwargs)
         return await asyncio.open_connection(HOST, int(kwargs["url"]))
 
-    monkeypatch.setattr(serial_asyncio, "open_serial_connection", open_serial_connection)
+    monkeypatch.setattr(serial_asyncio_fast, "open_serial_connection", open_serial_connection)
     # A serial port cannot be half closed
     monkeypatch.setattr(asyncio.StreamWriter, "can_write_eof", lambda self: False)
     return opened

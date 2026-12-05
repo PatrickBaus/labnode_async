@@ -23,7 +23,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import serial_asyncio
+import serial_asyncio_fast
 
 from .connection import Connection, NotConnectedError
 from .devices import FunctionID
@@ -115,6 +115,6 @@ class SerialConnection(Connection):
                 return
             await self._wait_for_teardown()  # of a connection, that was lost
 
-            reader, writer = await serial_asyncio.open_serial_connection(**self.__tty_kwargs)
+            reader, writer = await serial_asyncio_fast.open_serial_connection(**self.__tty_kwargs)
             self.__logger.info("Labnode serial connection established to port '%s'", self.tty)
             await super()._connect(reader, writer)
