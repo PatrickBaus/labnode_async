@@ -105,7 +105,12 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             Device of the Labnode family
         """
         await self.connect()
-        return await self._get_device()
+        try:
+            return await self._get_device()
+        except BaseException as exc:
+            # __aexit__() is not called, if __aenter__() fails, so the connection would stay open
+            await self.__aexit__(type(exc), exc, exc.__traceback__)
+            raise
 
     async def __aexit__(
         self, exc_type: Type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
