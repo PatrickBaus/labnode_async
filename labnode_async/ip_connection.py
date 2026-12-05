@@ -21,10 +21,73 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import socket
 from typing import Any, Tuple
 
 from .connection import Connection, NotConnectedError
 from .devices import FunctionID
+
+DEFAULT_KEEPALIVE_IDLE = 10.0  # in seconds, the time without data, before the first keepalive probe is sent
+DEFAULT_KEEPALIVE_INTERVAL = 5.0  # in seconds, the time between two unanswered keepalive probes
+DEFAULT_KEEPALIVE_COUNT = 3  # The number of unanswered keepalive probes, after which the connection is dead
+
+
+def enable_tcp_keepalive(sock: Any, idle: float, interval: float, count: int) -> bool:
+    """
+    Enable TCP keepalive on a socket, so that the operating system detects a host that vanished without closing the
+    connection, e.g. after a power loss or if the cable was pulled. Without it, an idle connection looks healthy
+    forever. The connection is declared dead after `idle` + `count` * `interval` seconds without an answer and the
+    socket fails with ETIMEDOUT.
+
+    Parameters
+    ----------
+    sock: socket.socket or asyncio.trsock.TransportSocket
+        The socket of the connection
+    idle: float
+        The time in seconds without data, before the first probe is sent
+    interval: float
+        The time in seconds between two unanswered probes
+    count: int
+        The number of unanswered probes, after which the connection is dead
+
+    Returns
+    -------
+    bool
+        True, if keepalive was enabled and the idle time, the interval and the count were all set. If False, the
+        operating system does not detect a dead peer in time on its own.
+    """
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    except OSError:
+        return False
+    # macOS calls the idle time TCP_KEEPALIVE. The values are whole seconds.
+    options = (
+        (getattr(socket, "TCP_KEEPIDLE", getattr(socket, "TCP_KEEPALIVE", None)), max(1, round(idle))),
+        (getattr(socket, "TCP_KEEPINTVL", None), max(1, round(interval))),
+        (getattr(socket, "TCP_KEEPCNT", None), max(1, count)),
+    )
+    configured = True
+    for option, value in options:
+        try:
+            if option is None:
+                raise OSError("Not supported by the operating system")
+            sock.setsockopt(socket.IPPROTO_TCP, option, value)
+        except OSError:
+            configured = False
+    if not configured and hasattr(socket, "SIO_KEEPALIVE_VALS"):
+        # Windows before Windows 10 version 1709 only sets the idle time and the interval, in milliseconds, with an
+        # ioctl. The number of probes is fixed by the operating system, so it does not count as configured. The
+        # TransportSocket of asyncio does not offer ioctl(), so it is called on a socket object, that shares the handle.
+        raw_socket = socket.socket(fileno=sock.fileno())
+        try:
+            raw_socket.ioctl(  # type: ignore[attr-defined]  # Only available on Windows
+                socket.SIO_KEEPALIVE_VALS, (1, round(idle * 1000), round(interval * 1000))
+            )
+        except OSError:
+            pass
+        finally:
+            raw_socket.detach()  # Do not close the socket of the connection
+    return configured
 
 
 class IPConnection(Connection):
@@ -48,7 +111,16 @@ class IPConnection(Connection):
         """A string representation of the connection properties"""
         return f"{self.hostname}:{self.port}"
 
-    def __init__(self, hostname: str, port: int = 4223, timeout: float = 2.5) -> None:
+    def __init__(  # pylint: disable=too-many-arguments  # The keepalive settings are keyword-only
+        self,
+        hostname: str,
+        port: int = 4223,
+        timeout: float = 2.5,
+        *,
+        keepalive_idle: float = DEFAULT_KEEPALIVE_IDLE,
+        keepalive_interval: float = DEFAULT_KEEPALIVE_INTERVAL,
+        keepalive_count: int = DEFAULT_KEEPALIVE_COUNT,
+    ) -> None:
         """
         Parameters
         ----------
@@ -58,9 +130,18 @@ class IPConnection(Connection):
             port of the endpoint
         timeout: float
             the timeout in seconds used when making queries or connection attempts
+        keepalive_idle: float
+            The time in seconds without data from the Labnode, before it is probed. A Labnode that vanished without
+            closing the connection, e.g. after a power loss, is detected after `keepalive_idle` + `keepalive_interval`
+            * `keepalive_count` seconds. The connection is then closed, as if the Labnode had closed it.
+        keepalive_interval: float
+            The time in seconds between two unanswered probes
+        keepalive_count: int
+            The number of unanswered probes, after which the Labnode is considered dead
         """
         super().__init__(timeout)
         self.__host: Tuple[str, int] = hostname, port
+        self.__keepalive = keepalive_idle, keepalive_interval, keepalive_count
         self.__logger = logging.getLogger(__name__)
         self.__logger.setLevel(logging.ERROR)  # Only log really important messages
 
@@ -105,3 +186,12 @@ class IPConnection(Connection):
             reader, writer = await asyncio.wait_for(asyncio.open_connection(*self.__host), self.timeout)
             self.__logger.info("Labnode IP connection established to host '%s:%i'", *self.__host)
             await super()._connect(reader, writer)
+
+            # Detect a Labnode, that vanished without closing the connection. Let the operating system do it, if it can.
+            sock = writer.get_extra_info("socket")
+            if sock is None or not enable_tcp_keepalive(sock, *self.__keepalive):
+                self.__logger.info(
+                    "TCP keepalive is not supported for host '%s:%i', probing the host instead.", *self.__host
+                )
+                idle, interval, count = self.__keepalive
+                self._start_probe(idle, interval * count)
