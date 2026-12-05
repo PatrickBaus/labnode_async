@@ -129,6 +129,16 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
             If the key is not found in the dict, we will raise a TypeError
 
         """
+        # If the controller cannot parse the packet, it will answer with an INVALID_FORMAT error
+        # and throw away the input, so we do not get a reply to our request.
+        if PidFunctionID.INVALID_FORMAT in result:
+            raise InvalidFormatError("Invalid data format. Check the datatype")
+        if key not in result:
+            # This can only happen, if another process is using the same sequence_number
+            raise InvalidReplyError(
+                f"Invalid reply received for request id {key}. Is someone using the same socket? Data: {result}"
+            )
+
         if key > 0:
             # We have a setter
             status = ErrorCode(result[key])
@@ -148,16 +158,6 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
                 raise FunctionNotImplementedError(f"The function {key} is not implemented")
             if status is ErrorCode.DEPRECATED:
                 warnings.warn(f"The function {key} is deprecated", DeprecationWarning)
-
-        # If the controller cannot parse the packet, it will answer with an INVALID_FORMAT error
-        # and throw away the input, so we do not get a reply to our request.
-        if PidFunctionID.INVALID_FORMAT in result:
-            raise InvalidFormatError("Invalid data format. Check the datatype")
-        if key not in result:
-            # This can only happen, if another process is using the same sequence_number
-            raise InvalidReplyError(
-                f"Invalid reply received for request id {key}. Is someone using the same socket? Data: {result}"
-            )
 
     async def __send_single_request(self, key: int, value: Any | None = None) -> Any:
         result = await self.send_multi_request(
@@ -838,7 +838,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         try:
             await self.__send_single_request(PidFunctionID.SET_FALLBACK_UPDATE_INTERVAL, int(value * 1000))
         except InvalidFormatError:
-            raise ValueError("Invalid calibration offset") from None
+            raise ValueError("Invalid update interval") from None
 
     async def get_secondary_pid_update_interval(self) -> float:
         """
