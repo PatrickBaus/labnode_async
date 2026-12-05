@@ -61,12 +61,19 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
     """
 
     __DEVICE_IDENTIFIER = DeviceIdentifier.PID
+    __DEVICE_NAME = "PID Controller"
 
     @classmethod
     @override
     def device_identifier(cls) -> DeviceIdentifier:
         """The device identifier used to identify the device type"""
         return cls.__DEVICE_IDENTIFIER
+
+    @classmethod
+    @override
+    def device_name(cls) -> str:
+        """The human-readable name of the device type"""
+        return cls.__DEVICE_NAME
 
     _RAW_TO_UNIT: dict[PidFunctionID, Callable] = {
         # We need to truncate to 100 %rH according to the datasheet.

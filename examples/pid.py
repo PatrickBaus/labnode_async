@@ -78,7 +78,7 @@ async def main():
             # await device.set_secondary_config(1)
 
             # Test getters
-            print(f"Device Type: {device.device_identifier.name}")
+            print(f"Device Type: {device.device_name()} ({device.device_identifier().name})")
             print(f"Controller API version: {'.'.join(map(str, device.api_version))}")
             print(f"Controller hardware version: {'.'.join(map(str, await device.get_hardware_version()))}")
             print(f"Controller software version: {'.'.join(map(str, await device.get_software_version()))}")
