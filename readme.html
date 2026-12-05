@@ -5,10 +5,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Readme &#8212; labnode_async v1.0.1.dev2 documentation</title>
+    <title>Readme &#8212; labnode_async v1.0.1.dev3 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/nature.css?v=279e0f84" />
-    <script src="_static/documentation_options.js?v=6c492ee8"></script>
+    <script src="_static/documentation_options.js?v=c831aaf1"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
@@ -31,7 +31,7 @@
         <li class="right" >
           <a href="index.html" title="Home"
              accesskey="P">previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="index.html">labnode_async v1.0.1.dev2 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="index.html">labnode_async v1.0.1.dev3 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">Readme</a></li> 
       </ul>
     </div>  
@@ -75,12 +75,14 @@ pip<span class="w"> </span>install<span class="w"> </span>labnode-async
 <p>This library makes use of asynchronous context managers to hide all connection related stuff and
 also handle cleanup. By the way: Context managers are great!</p>
 <p>Connect to the remote endpoint, and it will automatically enumerate the Labnode and create the correct device.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">labnode_async</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPConnection</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">labnode_async</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPConnection</span><span class="p">,</span> <span class="n">PidController</span>
 
 <span class="c1"># Create a device and start coding</span>
-<span class="k">async</span> <span class="k">with</span> <span class="n">IPConnection</span><span class="p">(</span><span class="s2">"192.1680.0.2"</span><span class="p">)</span> <span class="k">as</span> <span class="n">device</span><span class="p">:</span>
-    <span class="c1"># Add your code here</span>
-    <span class="o">...</span>
+<span class="k">async</span> <span class="k">with</span> <span class="n">IPConnection</span><span class="p">(</span><span class="s2">"192.168.0.2"</span><span class="p">)</span> <span class="k">as</span> <span class="n">device</span><span class="p">:</span>
+    <span class="c1"># The device class matches the id reported by the Labnode. Check it to use its specific functions.</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="n">PidController</span><span class="p">):</span>
+        <span class="c1"># Add your code here</span>
+        <span class="o">...</span>
 </pre></div>
 </div>
 <p>See <a href="#id5"><span class="problematic" id="id6">examples/</span></a> for more working examples.</p>
@@ -183,7 +185,7 @@ after a tag get a development version like <code class="docutils literal notrans
         <li class="right" >
           <a href="index.html" title="Home"
              >previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="index.html">labnode_async v1.0.1.dev2 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="index.html">labnode_async v1.0.1.dev3 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">Readme</a></li> 
       </ul>
     </div>

@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>labnode_async.pid_controller &#8212; labnode_async v1.0.1.dev2 documentation</title>
+    <title>labnode_async.pid_controller &#8212; labnode_async v1.0.1.dev3 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/nature.css?v=279e0f84" />
-    <script src="../../_static/documentation_options.js?v=6c492ee8"></script>
+    <script src="../../_static/documentation_options.js?v=c831aaf1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -22,7 +22,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev2 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev3 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.pid_controller</a></li> 
       </ul>
@@ -58,9 +58,10 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">decimal</span><span class="w"> </span><span class="kn">import</span> <span class="n">Decimal</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span><span class="p">,</span> <span class="n">unique</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">override</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">UUID</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceIdentifier</span><span class="p">,</span> <span class="n">ErrorCode</span><span class="p">,</span> <span class="n">PidFunctionID</span>
@@ -105,6 +106,7 @@
 <div class="viewcode-block" id="PidController.device_identifier">
 <a class="viewcode-back" href="../../modules.html#labnode_async.PidController.device_identifier">[docs]</a>
     <span class="nd">@classmethod</span>
+    <span class="nd">@override</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">device_identifier</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DeviceIdentifier</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The device identifier used to identify the device type"""</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">__DEVICE_IDENTIFIER</span></div>
@@ -270,6 +272,7 @@
 
 <div class="viewcode-block" id="PidController.get_software_version">
 <a class="viewcode-back" href="../../modules.html#labnode_async.PidController.get_software_version">[docs]</a>
+    <span class="nd">@override</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_software_version</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get the firmware version running on the device. The response is a tuple of ints, that represents the version</span>
@@ -285,6 +288,7 @@
 
 <div class="viewcode-block" id="PidController.get_hardware_version">
 <a class="viewcode-back" href="../../modules.html#labnode_async.PidController.get_hardware_version">[docs]</a>
+    <span class="nd">@override</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_hardware_version</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get the hardware revision of the device. The response is a tuple of ints, that represents the version number.</span>
@@ -299,6 +303,7 @@
 
 <div class="viewcode-block" id="PidController.get_serial">
 <a class="viewcode-back" href="../../modules.html#labnode_async.PidController.get_serial">[docs]</a>
+    <span class="nd">@override</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_serial</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get the serial number of the device.</span>
@@ -371,6 +376,7 @@
 
 <div class="viewcode-block" id="PidController.get_uuid">
 <a class="viewcode-back" href="../../modules.html#labnode_async.PidController.get_uuid">[docs]</a>
+    <span class="nd">@override</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_uuid</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">UUID</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get the universally unique identifier of the node.</span>
@@ -395,6 +401,7 @@
 
 <div class="viewcode-block" id="PidController.set_uuid">
 <a class="viewcode-back" href="../../modules.html#labnode_async.PidController.set_uuid">[docs]</a>
+    <span class="nd">@override</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">set_uuid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uuid</span><span class="p">:</span> <span class="n">UUID</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Set the universally unique identifier of the node.</span>
@@ -1079,6 +1086,7 @@
 
 <div class="viewcode-block" id="PidController.get_by_function_id">
 <a class="viewcode-back" href="../../modules.html#labnode_async.PidController.get_by_function_id">[docs]</a>
+    <span class="nd">@override</span>
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_by_function_id</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">function_id</span><span class="p">:</span> <span class="n">PidFunctionID</span> <span class="o">|</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Query a value by function id, instead of calling the named function.</span>
@@ -1142,7 +1150,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev2 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev3 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.pid_controller</a></li> 
       </ul>
