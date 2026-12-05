@@ -109,7 +109,7 @@ class SerialConnection(Connection):
         """
         Connect to the Labnode using a serial connection and start the connection listener.
         """
-        async with self._read_lock:
+        async with self._connect_lock:
             if self.is_connected:
                 return
 

@@ -178,7 +178,7 @@ class IPConnection(Connection):
         Connect to the Labnode using an ip connection and start the connection listener. If the context manager is not
         used, call this function first. If the connection is already up, it will return immediately.
         """
-        async with self._read_lock:
+        async with self._connect_lock:
             if self.is_connected:
                 return
 
