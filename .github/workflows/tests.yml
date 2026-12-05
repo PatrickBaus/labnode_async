@@ -41,9 +41,6 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install .[test]
       - name: Test with pytest
-        env:
-          # A release must have the version of its git tag, see tests/test_version.py
-          GIT_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           # Fails, if the coverage is below the limit set in pyproject.toml
           python3 -m pytest --verbose --cov
@@ -59,6 +56,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # setuptools-scm derives the version from the git tags, so fetch the full history with all tags
+          fetch-depth: 0
       - name: Set up python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

@@ -45,6 +45,16 @@ See [examples/](/examples/) for more working examples.
 I use [SemVer](http://semver.org/) for versioning. For the versions available, see the
 [tags of this repository](../../tags).
 
+The version is not stored in the source code. It is taken from the git tag by
+[setuptools-scm](https://setuptools-scm.readthedocs.io/) when the package is built. To release a new version, publish a
+GitHub release with a new tag, e.g. `0.17.0`. This builds the package as version 0.17.0 and uploads it to PyPI. Commits
+after a tag get a development version like `0.17.1.dev3`.
+
+For development, install the package in editable mode, which also generates `labnode_async/_version.py`:
+```bash
+pip install -e .[dev]
+```
+
 ## Authors
 * **Patrick Baus** - *Initial work* - [PatrickBaus](https://github.com/PatrickBaus)
 

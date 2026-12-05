@@ -38,5 +38,5 @@ jobs:
         with:
           password: ${{ secrets.TWINE_TEST_TOKEN }}
           repository-url: https://test.pypi.org/legacy/
-          # The version only changes with a release, so most commits find their version already uploaded
+          # Each commit gets its own development version. This only skips the upload when a run is repeated.
           skip-existing: true
