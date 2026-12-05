@@ -48,7 +48,7 @@ doc = [
 ]
 
 test = [
-    "mypy", "pylint", "pytest",
+    "mypy", "pylint", "pytest", "pytest-cov",
 ]
 
 [tool.pylint.'MESSAGES CONTROL']
@@ -69,6 +69,16 @@ markers = [
     # conftest.py reorders tests moving slow ones to the end of the list
     "slow",
 ]
+
+[tool.coverage.run]
+branch = true
+source = ["labnode_async"]
+
+[tool.coverage.report]
+# Every line and every branch of the library must be tested
+fail_under = 100
+show_missing = true
+skip_covered = true
 
 [build-system]
 requires = [
