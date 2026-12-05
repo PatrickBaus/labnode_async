@@ -1,4 +1,5 @@
 [![pylint](../../actions/workflows/pylint.yml/badge.svg)](../../actions/workflows/pylint.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/PatrickBaus/labnode_async/python-coverage-comment-action-data/endpoint.json)](https://github.com/PatrickBaus/labnode_async/tree/python-coverage-comment-action-data)
 [![PyPI](https://img.shields.io/pypi/v/labnode_async)](https://pypi.org/project/labnode_async/)
 ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/labnode_async)
 ![PyPI - Status](https://img.shields.io/pypi/status/labnode_async)
