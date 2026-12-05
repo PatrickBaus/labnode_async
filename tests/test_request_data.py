@@ -2,8 +2,6 @@
 Tests of the data of a request, that is passed to a connection.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 

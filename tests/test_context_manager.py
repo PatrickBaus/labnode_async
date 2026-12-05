@@ -2,8 +2,6 @@
 Tests of the context manager of a connection, if the Labnode cannot be enumerated.
 """
 
-from __future__ import annotations
-
 import asyncio
 
 import pytest
@@ -35,7 +33,7 @@ def test_the_context_manager_closes_the_connection_if_the_labnode_does_not_answe
     async def scenario() -> None:
         async with FakeLabnode(responder=None) as labnode:
             connection = IPConnection(HOST, labnode.port, timeout=0.01)
-            with pytest.raises(asyncio.TimeoutError):
+            with pytest.raises(TimeoutError):
                 async with connection:
                     pytest.fail("The device is unknown")  # pragma: no cover
             assert not connection.is_connected

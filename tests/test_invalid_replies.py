@@ -2,8 +2,6 @@
 Tests of replies, that match no pending request.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 

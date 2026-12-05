@@ -2,8 +2,6 @@
 Tests of closing the transport of a connection, if the data cannot be flushed.
 """
 
-from __future__ import annotations
-
 import asyncio
 import errno
 from typing import Any

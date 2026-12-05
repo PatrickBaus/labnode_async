@@ -3,8 +3,6 @@ Tests of the base connection, that is shared by the IP and the serial connection
 Labnode on a local port.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 
@@ -112,7 +110,7 @@ def test_a_request_times_out() -> None:
             connection = IPConnection(HOST, labnode.port, timeout=0.01)
             await connection.connect()
             for _ in range(30):  # More than there are request ids
-                with pytest.raises(asyncio.TimeoutError):
+                with pytest.raises(TimeoutError):
                     await connection.send_request(QUERY, response_expected=True)
             assert not getattr(connection, "_Connection__pending_requests")
             await connection.disconnect()
@@ -135,7 +133,7 @@ def test_invalid_packets_are_dropped(caplog: pytest.LogCaptureFixture) -> None:
         async with FakeLabnode(lambda request: next(replies, None) or answer_all(request)) as labnode:
             connection = IPConnection(HOST, labnode.port, timeout=0.5)
             await connection.connect()
-            with pytest.raises(asyncio.TimeoutError):
+            with pytest.raises(TimeoutError):
                 await connection.send_request(QUERY, response_expected=True)
             assert connection.is_connected
             result = await connection.send_request(QUERY, response_expected=True)

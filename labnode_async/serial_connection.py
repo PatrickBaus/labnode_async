@@ -18,8 +18,6 @@
 # ##### END GPL LICENSE BLOCK #####
 """The serial connection module for all Labnodes"""
 
-from __future__ import annotations
-
 import logging
 from typing import Any
 

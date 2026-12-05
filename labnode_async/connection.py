@@ -18,14 +18,13 @@
 # ##### END GPL LICENSE BLOCK #####
 """All basic classes for connection can be found here"""
 
-from __future__ import annotations
-
 import asyncio
 import errno
 import logging
 from asyncio import StreamReader, StreamWriter
+from collections.abc import AsyncIterator, Coroutine
 from types import TracebackType
-from typing import Any, AsyncIterator, Coroutine, Type, cast
+from typing import Any, cast
 
 import cbor2 as cbor
 
@@ -114,7 +113,7 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             raise
 
     async def __aexit__(
-        self, exc_type: Type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
     ) -> None:
         await self.disconnect()
 
@@ -253,7 +252,7 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             try:
                 # A harmless query. A single request suffices, because TCP retransmits it, if it is lost.
                 await self.__send_request({FunctionID.GET_API_VERSION: None}, True, timeout)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 self.__logger.error(
                     "The Labnode at '%s' did not answer the probe. Closing the connection.", self.endpoint
                 )
@@ -307,8 +306,9 @@ class Connection:  # pylint: disable=too-many-instance-attributes
                 # The future will be resolved by the main_loop() and __process_packet()
                 self.__pending_requests[request_id] = asyncio.Future()
                 try:
-                    # wait_for() blocks until the request is done if timeout is None
-                    response = await asyncio.wait_for(self.__pending_requests[request_id], timeout)
+                    # A timeout of None waits until the request is done
+                    async with asyncio.timeout(timeout):
+                        response = await self.__pending_requests[request_id]
                 finally:
                     # Cleanup. Note: The request_id, might not be in the dict anymore, because
                     # if the remote endpoint shuts down the connection, __close_transport() is called,

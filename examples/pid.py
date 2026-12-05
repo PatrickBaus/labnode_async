@@ -39,8 +39,10 @@ async def main():
     try:
         connection = IPConnection(hostname="localhost", port=4223)
         # connection = SerialConnection(url="/dev/ttyACM0")  # Alternative serial connection
-        device: PidController
         async with connection as device:
+            # The connection creates the device class, that matches the id reported by the Labnode
+            if not isinstance(device, PidController):
+                raise TypeError(f"Expected a PID controller, but found {device}.")
             # Test setters
             # await device.set_serial(1)
             # await device.set_uuid(uuid.uuid4())    # Generate and set a random UUID

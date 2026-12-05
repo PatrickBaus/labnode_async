@@ -31,12 +31,14 @@ also handle cleanup. By the way: Context managers are great!
 
 Connect to the remote endpoint, and it will automatically enumerate the Labnode and create the correct device.
 ```python
-from labnode_async import IPConnection
+from labnode_async import IPConnection, PidController
 
 # Create a device and start coding
-async with IPConnection("192.1680.0.2") as device:
-    # Add your code here
-    ...
+async with IPConnection("192.168.0.2") as device:
+    # The device class matches the id reported by the Labnode. Check it to use its specific functions.
+    if isinstance(device, PidController):
+        # Add your code here
+        ...
 ```
 
 See [examples/](/examples/) for more working examples.

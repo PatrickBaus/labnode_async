@@ -2,8 +2,6 @@
 Tests of connecting to a Labnode, that is already connected.
 """
 
-from __future__ import annotations
-
 import asyncio
 
 from labnode_async import IPConnection

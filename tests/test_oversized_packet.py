@@ -2,8 +2,6 @@
 Tests of packets, that are larger than the buffer of the stream reader.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 

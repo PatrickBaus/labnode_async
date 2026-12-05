@@ -2,8 +2,6 @@
 Tests of the serial connection. The serial port is replaced by a connection to a fake Labnode on a local port.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 

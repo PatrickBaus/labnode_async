@@ -5,7 +5,8 @@ A fake Labnode on a local port and helpers, that are shared by the tests.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import cbor2 as cbor
 from cobs import cobs
