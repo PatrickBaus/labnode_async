@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>labnode_async.connection &#8212; labnode_async v1.0.1.dev3 documentation</title>
+    <title>labnode_async.connection &#8212; labnode_async v1.0.1.dev4 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/nature.css?v=279e0f84" />
-    <script src="../../_static/documentation_options.js?v=c831aaf1"></script>
+    <script src="../../_static/documentation_options.js?v=03b83a3c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -22,7 +22,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev3 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev4 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.connection</a></li> 
       </ul>
@@ -58,7 +58,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">errno</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">StreamReader</span><span class="p">,</span> <span class="n">StreamWriter</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span><span class="p">,</span> <span class="n">Coroutine</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">TracebackType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">cast</span>
 
@@ -113,7 +113,8 @@
 <span class="sd">        timeout: float</span>
 <span class="sd">            the timeout in seconds used when making queries or connection attempts</span>
 <span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">asyncio</span><span class="o">.</span><span class="n">Task</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="c1"># The task, that runs the main loop and owns the task group of the probe</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__main_task</span><span class="p">:</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Task</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__last_received</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1"># The time of the event loop, when the last packet was received</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__reader</span><span class="p">:</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">StreamReader</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span><span class="p">:</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">StreamWriter</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -240,7 +241,9 @@
         <span class="k">raise</span> <span class="ne">NotImplementedError</span></div>
 
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_connect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reader</span><span class="p">:</span> <span class="n">StreamReader</span><span class="p">,</span> <span class="n">writer</span><span class="p">:</span> <span class="n">StreamWriter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_connect</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">reader</span><span class="p">:</span> <span class="n">StreamReader</span><span class="p">,</span> <span class="n">writer</span><span class="p">:</span> <span class="n">StreamWriter</span><span class="p">,</span> <span class="n">probe</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Starts the data producer tasks when given the StreamReader/Writer.</span>
 
@@ -250,43 +253,67 @@
 <span class="sd">            The reader interface of the connection</span>
 <span class="sd">        writer: StreamWriter</span>
 <span class="sd">            The writer interface of the connection</span>
+<span class="sd">        probe: tuple of float, optional</span>
+<span class="sd">            If given, probe the Labnode, if it was idle for `probe[0]` seconds. This is the fallback for operating</span>
+<span class="sd">            systems, that do not support TCP keepalive with custom timings or TCP_USER_TIMEOUT. If the probe is not</span>
+<span class="sd">            answered within `probe[1]` seconds, the Labnode is gone and the connection is closed, as if the remote</span>
+<span class="sd">            endpoint had closed it. The Labnode is idle, if nothing was received, so this also detects a Labnode, that</span>
+<span class="sd">            vanished while a request was waiting for its answer.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__reader</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span> <span class="o">=</span> <span class="n">reader</span><span class="p">,</span> <span class="n">writer</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">__last_received</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__start_task</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__main_loop</span><span class="p">())</span>
+        <span class="n">main_task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__run</span><span class="p">(</span><span class="n">probe</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="si">}</span><span class="s2"> main loop"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__main_task</span> <span class="o">=</span> <span class="n">main_task</span>
+        <span class="c1"># Do not keep the task of a connection, that was closed by the remote endpoint</span>
+        <span class="n">main_task</span><span class="o">.</span><span class="n">add_done_callback</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__forget_main_task</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">__start_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coro</span><span class="p">:</span> <span class="n">Coroutine</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">coro</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
-        <span class="c1"># Do not keep the tasks of connections, that were closed by the remote endpoint</span>
-        <span class="n">task</span><span class="o">.</span><span class="n">add_done_callback</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="o">.</span><span class="n">discard</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__forget_main_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Task</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__main_task</span> <span class="ow">is</span> <span class="n">task</span><span class="p">:</span>  <span class="c1"># It is not the task of a new connection</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__main_task</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__run</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">probe</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The main task of the connection. It runs the main loop and owns the task group, that runs the probe. The main</span>
+<span class="sd">        loop ends, if the remote endpoint closes the connection, or if the probe finds the Labnode gone, then the probe</span>
+<span class="sd">        is cancelled. Both are cancelled, if this task is cancelled by disconnect(). If either fails, the task group</span>
+<span class="sd">        cancels the other one. In all cases, the connection is closed, once both are done.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        probe: tuple of float or None</span>
+<span class="sd">            The idle time and the timeout of the probe, if the Labnode is probed. See _connect().</span>
+<span class="sd">        """</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">async</span> <span class="k">with</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">TaskGroup</span><span class="p">()</span> <span class="k">as</span> <span class="n">task_group</span><span class="p">:</span>
+                <span class="n">probe_task</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">if</span> <span class="n">probe</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">probe_task</span> <span class="o">=</span> <span class="n">task_group</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__probe_loop</span><span class="p">(</span><span class="o">*</span><span class="n">probe</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="si">}</span><span class="s2"> probe"</span><span class="p">)</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__main_loop</span><span class="p">()</span>
+                <span class="k">finally</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">probe_task</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">probe_task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>  <span class="c1"># The probe is useless, once the connection is gone</span>
+        <span class="k">except</span><span class="o">*</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># pylint: disable=broad-exception-caught  # Nobody else would see the error</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"Unexpected error in the connection to '</span><span class="si">%s</span><span class="s2">'. Closing it."</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">endpoint</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__close_transport</span><span class="p">()</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># pylint: disable=broad-exception-caught</span>
+                <span class="k">if</span> <span class="n">cast</span><span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">Task</span><span class="p">,</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">current_task</span><span class="p">())</span><span class="o">.</span><span class="n">cancelling</span><span class="p">():</span>
+                    <span class="k">raise</span>  <span class="c1"># disconnect() is waiting for the result and raises the error</span>
+                <span class="c1"># The connection was lost and nobody waits for the result</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"Error while closing the connection to '</span><span class="si">%s</span><span class="s2">'."</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">endpoint</span><span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_wait_for_teardown</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Wait until a connection, that is being closed, is gone. A connection, that was lost, is no longer connected, but</span>
-<span class="sd">        its main loop is still closing the transport. A new connection must not be established before that is done,</span>
-<span class="sd">        because the main loop would close the new connection instead.</span>
+<span class="sd">        its main task is still closing the transport. A new connection must not be established before that is done,</span>
+<span class="sd">        because the main task would close the new connection instead.</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="p">:</span>
-            <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_start_probe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">idle</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Probe the Labnode, if it was idle for `idle` seconds. This is the fallback for operating systems, that do not</span>
-<span class="sd">        support TCP keepalive with custom timings or TCP_USER_TIMEOUT. If the probe is not answered within `timeout`</span>
-<span class="sd">        seconds, the Labnode is gone and the connection is closed, as if the remote endpoint had closed it. The</span>
-<span class="sd">        Labnode is idle, if nothing was received, so this also detects a Labnode, that vanished while a request was</span>
-<span class="sd">        waiting for its answer.</span>
-
-<span class="sd">        Parameters</span>
-<span class="sd">        ----------</span>
-<span class="sd">        idle: float</span>
-<span class="sd">            The time in seconds without data from the Labnode, before it is probed</span>
-<span class="sd">        timeout: float</span>
-<span class="sd">            The time in seconds, after which an unanswered probe closes the connection</span>
-<span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__start_task</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__probe_loop</span><span class="p">(</span><span class="n">idle</span><span class="p">,</span> <span class="n">timeout</span><span class="p">))</span>
+        <span class="n">main_task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__main_task</span>
+        <span class="k">if</span> <span class="n">main_task</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait</span><span class="p">([</span><span class="n">main_task</span><span class="p">])</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__probe_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">idle</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
@@ -447,18 +474,12 @@
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__main_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        This loops reads data from the connection and forwards it to the waiters (Futures).</span>
+<span class="sd">        This loops reads data from the connection and forwards it to the waiters (Futures). It ends, when the remote</span>
+<span class="sd">        endpoint closes the connection.</span>
 <span class="sd">        """</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">async</span> <span class="k">for</span> <span class="n">packet</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__read_packets</span><span class="p">():</span>
-                <span class="c1"># Read packets from the socket and process them.</span>
-                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__process_packet</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span>
-        <span class="k">finally</span><span class="p">:</span>
-            <span class="c1"># Stop the probe, if there is one</span>
-            <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">task</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">current_task</span><span class="p">():</span>
-                    <span class="n">task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
-            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__close_transport</span><span class="p">()</span>
+        <span class="k">async</span> <span class="k">for</span> <span class="n">packet</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__read_packets</span><span class="p">():</span>
+            <span class="c1"># Read packets from the socket and process them.</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__process_packet</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Connection.disconnect">
 <a class="viewcode-back" href="../../modules.html#labnode_async.connection.Connection.disconnect">[docs]</a>
@@ -470,27 +491,28 @@
             <span class="c1"># The connection might have been lost and is still being closed</span>
             <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait_for_teardown</span><span class="p">()</span>
             <span class="k">return</span>
-        <span class="c1"># Cancel the main task, which will shut down the transport via __close_transport()</span>
-        <span class="n">tasks</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="n">tasks</span><span class="p">:</span>
-            <span class="n">task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+        <span class="c1"># Cancel the main task. Its task group cancels the probe, then it shuts down the transport via</span>
+        <span class="c1"># __close_transport().</span>
+        <span class="n">main_task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__main_task</span>
+        <span class="k">assert</span> <span class="n">main_task</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># The main task is started, when the connection is established</span>
+        <span class="n">main_task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="c1"># Wait for all tasks. The main loop needs longer than the probe, because it closes the transport.</span>
-            <span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span><span class="o">*</span><span class="n">tasks</span><span class="p">,</span> <span class="n">return_exceptions</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="c1"># gather() returns the error, instead of raising it, so the transport is closed below in any case. If this</span>
+            <span class="c1"># coroutine is cancelled, it still waits until the main task is done.</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="p">(</span><span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span><span class="n">main_task</span><span class="p">,</span> <span class="n">return_exceptions</span><span class="o">=</span><span class="kc">True</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
         <span class="k">finally</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="c1"># The main loop was cancelled before it started, so it could not close the transport</span>
+                <span class="c1"># The main task was cancelled before it started, so it could not close the transport</span>
                 <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__close_transport</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">result</span>  <span class="c1"># The transport could not be closed</span></div>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">result</span>  <span class="c1"># The transport could not be closed</span></div>
 
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__close_transport</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># Flush data</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="c1"># This assertion is always true, because the function is only called by __main_loop(), which is started</span>
-            <span class="c1"># after self.__writer is assigned.</span>
+            <span class="c1"># This assertion is always true, because the function is only called by the main task, which is started</span>
+            <span class="c1"># after self.__writer is assigned, or by disconnect(), if the connection is up.</span>
             <span class="n">writer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span>
             <span class="k">assert</span> <span class="n">writer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
             <span class="k">try</span><span class="p">:</span>
@@ -550,7 +572,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev3 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev4 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.connection</a></li> 
       </ul>

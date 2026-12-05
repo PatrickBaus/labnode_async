@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>labnode_async.ip_connection &#8212; labnode_async v1.0.1.dev3 documentation</title>
+    <title>labnode_async.ip_connection &#8212; labnode_async v1.0.1.dev4 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/nature.css?v=279e0f84" />
-    <script src="../../_static/documentation_options.js?v=c831aaf1"></script>
+    <script src="../../_static/documentation_options.js?v=03b83a3c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -22,7 +22,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev3 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev4 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.ip_connection</a></li> 
       </ul>
@@ -244,16 +244,17 @@
             <span class="k">async</span> <span class="k">with</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">timeout</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span><span class="p">):</span>
                 <span class="n">reader</span><span class="p">,</span> <span class="n">writer</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">open_connection</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__host</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Labnode IP connection established to host '</span><span class="si">%s</span><span class="s2">:</span><span class="si">%i</span><span class="s2">'"</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__host</span><span class="p">)</span>
-            <span class="k">await</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_connect</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">)</span>
 
             <span class="c1"># Detect a Labnode, that vanished without closing the connection. Let the operating system do it, if it can.</span>
+            <span class="n">probe</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">sock</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">get_extra_info</span><span class="p">(</span><span class="s2">"socket"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">sock</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">enable_tcp_keepalive</span><span class="p">(</span><span class="n">sock</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__keepalive</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
                     <span class="s2">"TCP keepalive cannot be fully configured for host '</span><span class="si">%s</span><span class="s2">:</span><span class="si">%i</span><span class="s2">', probing the host instead."</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__host</span>
                 <span class="p">)</span>
                 <span class="n">idle</span><span class="p">,</span> <span class="n">interval</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__keepalive</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_start_probe</span><span class="p">(</span><span class="n">idle</span><span class="p">,</span> <span class="n">interval</span> <span class="o">*</span> <span class="n">count</span><span class="p">)</span></div>
+                <span class="n">probe</span> <span class="o">=</span> <span class="n">idle</span><span class="p">,</span> <span class="n">interval</span> <span class="o">*</span> <span class="n">count</span>
+            <span class="k">await</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_connect</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">,</span> <span class="n">probe</span><span class="p">)</span></div>
 </div>
 
 </pre></div>
@@ -287,7 +288,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev3 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v1.0.1.dev4 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.ip_connection</a></li> 
       </ul>
