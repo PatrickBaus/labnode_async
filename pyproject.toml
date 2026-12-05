@@ -29,7 +29,7 @@ dependencies = [
     "typing-extensions; python_version <'3.11'",
     "cbor2>=5.6.2",
     "cobs",
-    "pyserial-asyncio",
+    "pyserial-asyncio-fast>=0.16",
 ]
 dynamic = ["version"]
 
