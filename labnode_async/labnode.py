@@ -21,7 +21,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 if TYPE_CHECKING:
@@ -105,6 +105,22 @@ class Labnode(ABC):
         -------
         UUID
             The universally unique identifier of the node
+        """
+
+    @abstractmethod
+    async def get_by_function_id(self, function_id: int) -> Any:
+        """
+        Query a value by function id, instead of calling the named function.
+
+        Parameters
+        ----------
+        function_id: int
+            The function to query
+
+        Returns
+        -------
+        Any
+            The result of the query.
         """
 
     async def set_uuid(self, uuid: UUID) -> None:
