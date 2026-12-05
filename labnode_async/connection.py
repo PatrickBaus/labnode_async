@@ -397,12 +397,16 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         try:
             # This assertion is always true, because the function is only called by __main_loop(), which is started
             # after self.__writer is assigned.
-            assert self.__writer is not None
-            if self.__writer.can_write_eof():
-                self.__writer.write_eof()
-            await self.__writer.drain()
-            self.__writer.close()
-            await self.__writer.wait_closed()
+            writer = self.__writer
+            assert writer is not None
+            try:
+                if writer.can_write_eof():
+                    writer.write_eof()
+                await writer.drain()
+            finally:
+                # Always close the transport, even if the data cannot be flushed, or else the socket is leaked
+                writer.close()
+            await writer.wait_closed()
         except ConnectionError:
             # Ignore connection related errors, because we are dropping the connection anyway
             pass
