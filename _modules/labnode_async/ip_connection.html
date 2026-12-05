@@ -4,10 +4,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>labnode_async.ip_connection &#8212; labnode_async v0.16.5.dev28 documentation</title>
+    <title>labnode_async.ip_connection &#8212; labnode_async v0.16.5.dev29 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/nature.css?v=279e0f84" />
-    <script src="../../_static/documentation_options.js?v=e3dcd769"></script>
+    <script src="../../_static/documentation_options.js?v=47a45370"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -22,7 +22,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v0.16.5.dev28 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v0.16.5.dev29 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.ip_connection</a></li> 
       </ul>
@@ -76,6 +76,12 @@
 <span class="sd">    forever. The connection is declared dead after `idle` + `count` * `interval` seconds without an answer and the</span>
 <span class="sd">    socket fails with ETIMEDOUT.</span>
 
+<span class="sd">    Keepalive only probes an idle connection. If data was sent, but is not acknowledged, because the host vanished in</span>
+<span class="sd">    the meantime, the operating system retransmits it instead, for about 15 minutes on Linux. TCP_USER_TIMEOUT limits</span>
+<span class="sd">    the time data may remain unacknowledged to the same `idle` + `count` * `interval` seconds. On Linux, it also</span>
+<span class="sd">    decides when keepalive gives up, once it is set, so both give up at the same time. It also applies to a host that</span>
+<span class="sd">    accepts no more data, because it stopped reading.</span>
+
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    sock: socket.socket or asyncio.trsock.TransportSocket</span>
@@ -90,18 +96,22 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    bool</span>
-<span class="sd">        True, if keepalive was enabled and the idle time, the interval and the count were all set. If False, the</span>
-<span class="sd">        operating system does not detect a dead peer in time on its own.</span>
+<span class="sd">        True, if keepalive was enabled and the idle time, the interval, the count and the user timeout were all set.</span>
+<span class="sd">        If False, the operating system does not detect a dead peer in time on its own, whether the connection is idle</span>
+<span class="sd">        or not.</span>
 <span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">sock</span><span class="o">.</span><span class="n">setsockopt</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">SOL_SOCKET</span><span class="p">,</span> <span class="n">socket</span><span class="o">.</span><span class="n">SO_KEEPALIVE</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
-    <span class="c1"># macOS calls the idle time TCP_KEEPALIVE. The values are whole seconds.</span>
+    <span class="c1"># macOS calls the idle time TCP_KEEPALIVE. The values are whole seconds, the user timeout is in milliseconds.</span>
+    <span class="n">idle_seconds</span><span class="p">,</span> <span class="n">interval_seconds</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">idle</span><span class="p">)),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">interval</span><span class="p">)),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
     <span class="n">options</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPIDLE"</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPALIVE"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">idle</span><span class="p">))),</span>
-        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPINTVL"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">interval</span><span class="p">))),</span>
-        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPCNT"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">count</span><span class="p">)),</span>
+        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPIDLE"</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPALIVE"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)),</span> <span class="n">idle_seconds</span><span class="p">),</span>
+        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPINTVL"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="n">interval_seconds</span><span class="p">),</span>
+        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPCNT"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="n">count</span><span class="p">),</span>
+        <span class="c1"># Only available on Linux. Without it, unacknowledged data is only detected by the probe of the application.</span>
+        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_USER_TIMEOUT"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="p">(</span><span class="n">idle_seconds</span> <span class="o">+</span> <span class="n">interval_seconds</span> <span class="o">*</span> <span class="n">count</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="n">configured</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="k">for</span> <span class="n">option</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
@@ -174,7 +184,9 @@
 <span class="sd">        keepalive_idle: float</span>
 <span class="sd">            The time in seconds without data from the Labnode, before it is probed. A Labnode that vanished without</span>
 <span class="sd">            closing the connection, e.g. after a power loss, is detected after `keepalive_idle` + `keepalive_interval`</span>
-<span class="sd">            * `keepalive_count` seconds. The connection is then closed, as if the Labnode had closed it.</span>
+<span class="sd">            * `keepalive_count` seconds. This also applies to a request, that was sent, but not acknowledged by the</span>
+<span class="sd">            Labnode, which waits for the same time at most. The connection is then closed, as if the Labnode had closed</span>
+<span class="sd">            it.</span>
 <span class="sd">        keepalive_interval: float</span>
 <span class="sd">            The time in seconds between two unanswered probes</span>
 <span class="sd">        keepalive_count: int</span>
@@ -239,7 +251,7 @@
             <span class="n">sock</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">get_extra_info</span><span class="p">(</span><span class="s2">"socket"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">sock</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">enable_tcp_keepalive</span><span class="p">(</span><span class="n">sock</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__keepalive</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-                    <span class="s2">"TCP keepalive is not supported for host '</span><span class="si">%s</span><span class="s2">:</span><span class="si">%i</span><span class="s2">', probing the host instead."</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__host</span>
+                    <span class="s2">"TCP keepalive cannot be fully configured for host '</span><span class="si">%s</span><span class="s2">:</span><span class="si">%i</span><span class="s2">', probing the host instead."</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__host</span>
                 <span class="p">)</span>
                 <span class="n">idle</span><span class="p">,</span> <span class="n">interval</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__keepalive</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_start_probe</span><span class="p">(</span><span class="n">idle</span><span class="p">,</span> <span class="n">interval</span> <span class="o">*</span> <span class="n">count</span><span class="p">)</span></div>
@@ -276,7 +288,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v0.16.5.dev28 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">labnode_async v0.16.5.dev29 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">labnode_async.ip_connection</a></li> 
       </ul>
