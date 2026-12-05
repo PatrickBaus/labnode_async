@@ -22,6 +22,7 @@ classifiers = [
     "Natural Language :: English",
     "Topic :: Home Automation",
     "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
 ]
 keywords = ["IoT", "PID", "PID controller", "API"]
 dependencies = [
