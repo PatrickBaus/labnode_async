@@ -6,6 +6,7 @@ it, the connection probes the Labnode itself.
 
 import asyncio
 import errno
+import gc
 import logging
 import socket
 from typing import Any
@@ -13,7 +14,7 @@ from typing import Any
 import pytest
 
 from labnode_async import IPConnection
-from labnode_async.connection import NotConnectedError
+from labnode_async.connection import Connection, NotConnectedError
 from labnode_async.devices import FunctionID
 from labnode_async.ip_connection import (
     DEFAULT_KEEPALIVE_COUNT,
@@ -22,7 +23,7 @@ from labnode_async.ip_connection import (
     enable_tcp_keepalive,
 )
 
-from .fake_labnode import HOST, FakeLabnode, until
+from .fake_labnode import HOST, QUERY, FakeLabnode, main_task_of, task_of, tasks_of, until
 
 LOGGER = "labnode_async"
 PROBE = {FunctionID.GET_API_VERSION.value: None}
@@ -315,7 +316,8 @@ def test_a_dead_labnode_is_detected_by_the_probe(unsupported: None, caplog: pyte
                 connection.send_request({FunctionID.GET_DEVICE_TYPE: None}, response_expected=True)
             )
             with pytest.raises(ConnectionError, match="closed"):
-                await asyncio.wait_for(request, 2)
+                async with asyncio.timeout(2):
+                    await request
             assert not connection.is_connected
             with pytest.raises(NotConnectedError):
                 await connection.send_request({FunctionID.GET_DEVICE_TYPE: None})
@@ -335,13 +337,13 @@ def test_the_probe_stops_if_the_connection_is_closed(unsupported: None, monkeypa
         async with FakeLabnode() as labnode:
             connection = IPConnection(HOST, labnode.port, keepalive_idle=0.05)
             await connection.connect()
-            main_loop, probe = getattr(connection, "_Connection__running_tasks")
-            if "probe" not in repr(probe):
-                main_loop, probe = probe, main_loop
+            await until(lambda: len(tasks_of(connection)) == 2)  # The main loop has started the probe
+            main_loop, probe = task_of(connection, "main loop"), task_of(connection, "probe")
             with monkeypatch.context() as patch:
                 # The transport is closing
                 patch.setattr(IPConnection, "is_connected", property(lambda self: False))
-                await asyncio.wait_for(probe, 1)
+                async with asyncio.timeout(1):
+                    await probe
             assert not main_loop.done()
             await connection.disconnect()
             return labnode.requests, main_loop.cancelled()
@@ -357,7 +359,8 @@ def test_the_probe_is_cancelled_when_disconnecting(unsupported: None) -> None:
         async with FakeLabnode() as labnode:
             connection = IPConnection(HOST, labnode.port)
             await connection.connect()
-            tasks = list(getattr(connection, "_Connection__running_tasks"))  # The main loop and the probe
+            await until(lambda: len(tasks_of(connection)) == 2)  # The main loop has started the probe
+            tasks = list(tasks_of(connection))  # The main loop and the probe
             await connection.disconnect()
             return tasks
 
@@ -374,11 +377,50 @@ def test_the_probe_is_cancelled_if_the_labnode_closes_the_connection(unsupported
         async with FakeLabnode() as labnode:
             connection = IPConnection(HOST, labnode.port)
             await connection.connect()
-            tasks = list(getattr(connection, "_Connection__running_tasks"))  # The main loop and the probe
+            await until(lambda: len(tasks_of(connection)) == 2)  # The main loop has started the probe
+            main_loop, probe = task_of(connection, "main loop"), task_of(connection, "probe")
             reader: asyncio.StreamReader = getattr(connection, "_Connection__reader")
             reader.feed_eof()  # The Labnode closed the connection
-            await until(lambda: all(task.done() for task in tasks))
-            return tasks
+            await until(lambda: not tasks_of(connection))
+            assert not connection.is_connected
+            return [main_loop, probe]
 
-    tasks = asyncio.run(scenario())
-    assert sum(task.cancelled() for task in tasks) == 1  # The probe, the main loop has ended
+    main_loop, probe = asyncio.run(scenario())
+    assert not main_loop.cancelled()  # It has ended
+    assert probe.cancelled()
+
+
+def test_an_unexpected_error_of_the_probe_closes_the_connection(
+    unsupported: None, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """
+    The task group cancels the main loop. The error is logged and the connection is closed, as if the Labnode had closed
+    it: Pending requests fail, no task is left behind and the connection can be established again.
+    """
+    del unsupported
+
+    async def broken_probe(_connection: Connection, _idle: float, _timeout: float) -> None:
+        await asyncio.sleep(0.01)
+        raise RuntimeError("The probe is broken")
+
+    async def scenario() -> None:
+        async with FakeLabnode(responder=None) as labnode:
+            connection = IPConnection(HOST, labnode.port, timeout=10)
+            with monkeypatch.context() as patch:
+                patch.setattr(Connection, "_Connection__probe_loop", broken_probe)
+                await connection.connect()
+                request = asyncio.create_task(connection.send_request(QUERY, response_expected=True))
+                with pytest.raises(ConnectionError, match="closed"):
+                    async with asyncio.timeout(2):
+                        await request
+            assert not connection.is_connected
+            await until(lambda: not tasks_of(connection) and main_task_of(connection) is None)
+            await connection.connect()
+            assert connection.is_connected
+            await connection.disconnect()
+
+    asyncio.run(scenario())
+    gc.collect()  # A task exception, that was never retrieved, is logged, when the task is collected
+    assert "Unexpected error in the connection to '127.0.0.1:" in caplog.text
+    assert "The probe is broken" in caplog.text
+    assert "never retrieved" not in caplog.text

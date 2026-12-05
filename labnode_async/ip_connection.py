@@ -198,13 +198,14 @@ class IPConnection(Connection):
             async with asyncio.timeout(self.timeout):
                 reader, writer = await asyncio.open_connection(*self.__host)
             self.__logger.info("Labnode IP connection established to host '%s:%i'", *self.__host)
-            await super()._connect(reader, writer)
 
             # Detect a Labnode, that vanished without closing the connection. Let the operating system do it, if it can.
+            probe = None
             sock = writer.get_extra_info("socket")
             if sock is None or not enable_tcp_keepalive(sock, *self.__keepalive):
                 self.__logger.info(
                     "TCP keepalive cannot be fully configured for host '%s:%i', probing the host instead.", *self.__host
                 )
                 idle, interval, count = self.__keepalive
-                self._start_probe(idle, interval * count)
+                probe = idle, interval * count
+            await super()._connect(reader, writer, probe)

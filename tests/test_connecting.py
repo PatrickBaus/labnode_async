@@ -20,7 +20,8 @@ def test_connecting_twice_returns_immediately() -> None:
             connection = IPConnection(HOST, labnode.port)
             await connection.connect()
             await asyncio.sleep(0.01)  # The main loop is waiting for data
-            await asyncio.wait_for(connection.connect(), 1)
+            async with asyncio.timeout(1):
+                await connection.connect()
             assert connection.is_connected
             await connection.disconnect()
             return labnode.connections

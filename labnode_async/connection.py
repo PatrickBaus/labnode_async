@@ -22,7 +22,7 @@ import asyncio
 import errno
 import logging
 from asyncio import StreamReader, StreamWriter
-from collections.abc import AsyncIterator, Coroutine
+from collections.abc import AsyncIterator
 from types import TracebackType
 from typing import Any, cast
 
@@ -73,7 +73,8 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         timeout: float
             the timeout in seconds used when making queries or connection attempts
         """
-        self.__running_tasks: set[asyncio.Task] = set()
+        # The task, that runs the main loop and owns the task group of the probe
+        self.__main_task: asyncio.Task | None = None
         self.__last_received = 0.0  # The time of the event loop, when the last packet was received
         self.__reader: asyncio.StreamReader | None = None
         self.__writer: asyncio.StreamWriter | None = None
@@ -193,7 +194,9 @@ class Connection:  # pylint: disable=too-many-instance-attributes
         """
         raise NotImplementedError
 
-    async def _connect(self, reader: StreamReader, writer: StreamWriter) -> None:
+    async def _connect(
+        self, reader: StreamReader, writer: StreamWriter, probe: tuple[float, float] | None = None
+    ) -> None:
         """
         Starts the data producer tasks when given the StreamReader/Writer.
 
@@ -203,43 +206,67 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             The reader interface of the connection
         writer: StreamWriter
             The writer interface of the connection
+        probe: tuple of float, optional
+            If given, probe the Labnode, if it was idle for `probe[0]` seconds. This is the fallback for operating
+            systems, that do not support TCP keepalive with custom timings or TCP_USER_TIMEOUT. If the probe is not
+            answered within `probe[1]` seconds, the Labnode is gone and the connection is closed, as if the remote
+            endpoint had closed it. The Labnode is idle, if nothing was received, so this also detects a Labnode, that
+            vanished while a request was waiting for its answer.
         """
         self.__reader, self.__writer = reader, writer
 
         self.__last_received = asyncio.get_running_loop().time()
-        self.__start_task(self.__main_loop())
+        main_task = asyncio.create_task(self.__run(probe), name=f"{self} main loop")
+        self.__main_task = main_task
+        # Do not keep the task of a connection, that was closed by the remote endpoint
+        main_task.add_done_callback(self.__forget_main_task)
 
-    def __start_task(self, coro: Coroutine[Any, Any, None]) -> None:
-        task = asyncio.create_task(coro)
-        self.__running_tasks.add(task)
-        # Do not keep the tasks of connections, that were closed by the remote endpoint
-        task.add_done_callback(self.__running_tasks.discard)
+    def __forget_main_task(self, task: asyncio.Task) -> None:
+        if self.__main_task is task:  # It is not the task of a new connection
+            self.__main_task = None
+
+    async def __run(self, probe: tuple[float, float] | None) -> None:
+        """
+        The main task of the connection. It runs the main loop and owns the task group, that runs the probe. The main
+        loop ends, if the remote endpoint closes the connection, or if the probe finds the Labnode gone, then the probe
+        is cancelled. Both are cancelled, if this task is cancelled by disconnect(). If either fails, the task group
+        cancels the other one. In all cases, the connection is closed, once both are done.
+
+        Parameters
+        ----------
+        probe: tuple of float or None
+            The idle time and the timeout of the probe, if the Labnode is probed. See _connect().
+        """
+        try:
+            async with asyncio.TaskGroup() as task_group:
+                probe_task = None
+                if probe is not None:
+                    probe_task = task_group.create_task(self.__probe_loop(*probe), name=f"{self} probe")
+                try:
+                    await self.__main_loop()
+                finally:
+                    if probe_task is not None:
+                        probe_task.cancel()  # The probe is useless, once the connection is gone
+        except* Exception:  # pylint: disable=broad-exception-caught  # Nobody else would see the error
+            self.__logger.exception("Unexpected error in the connection to '%s'. Closing it.", self.endpoint)
+        finally:
+            try:
+                await self.__close_transport()
+            except Exception:  # pylint: disable=broad-exception-caught
+                if cast(asyncio.Task, asyncio.current_task()).cancelling():
+                    raise  # disconnect() is waiting for the result and raises the error
+                # The connection was lost and nobody waits for the result
+                self.__logger.exception("Error while closing the connection to '%s'.", self.endpoint)
 
     async def _wait_for_teardown(self) -> None:
         """
         Wait until a connection, that is being closed, is gone. A connection, that was lost, is no longer connected, but
-        its main loop is still closing the transport. A new connection must not be established before that is done,
-        because the main loop would close the new connection instead.
+        its main task is still closing the transport. A new connection must not be established before that is done,
+        because the main task would close the new connection instead.
         """
-        if self.__running_tasks:
-            await asyncio.wait(self.__running_tasks)
-
-    def _start_probe(self, idle: float, timeout: float) -> None:
-        """
-        Probe the Labnode, if it was idle for `idle` seconds. This is the fallback for operating systems, that do not
-        support TCP keepalive with custom timings or TCP_USER_TIMEOUT. If the probe is not answered within `timeout`
-        seconds, the Labnode is gone and the connection is closed, as if the remote endpoint had closed it. The
-        Labnode is idle, if nothing was received, so this also detects a Labnode, that vanished while a request was
-        waiting for its answer.
-
-        Parameters
-        ----------
-        idle: float
-            The time in seconds without data from the Labnode, before it is probed
-        timeout: float
-            The time in seconds, after which an unanswered probe closes the connection
-        """
-        self.__start_task(self.__probe_loop(idle, timeout))
+        main_task = self.__main_task
+        if main_task is not None:
+            await asyncio.wait([main_task])
 
     async def __probe_loop(self, idle: float, timeout: float) -> None:
         loop = asyncio.get_running_loop()
@@ -397,18 +424,12 @@ class Connection:  # pylint: disable=too-many-instance-attributes
 
     async def __main_loop(self) -> None:
         """
-        This loops reads data from the connection and forwards it to the waiters (Futures).
+        This loops reads data from the connection and forwards it to the waiters (Futures). It ends, when the remote
+        endpoint closes the connection.
         """
-        try:
-            async for packet in self.__read_packets():
-                # Read packets from the socket and process them.
-                await self.__process_packet(packet)
-        finally:
-            # Stop the probe, if there is one
-            for task in self.__running_tasks:
-                if task is not asyncio.current_task():
-                    task.cancel()
-            await self.__close_transport()
+        async for packet in self.__read_packets():
+            # Read packets from the socket and process them.
+            await self.__process_packet(packet)
 
     async def disconnect(self) -> None:
         """
@@ -418,26 +439,27 @@ class Connection:  # pylint: disable=too-many-instance-attributes
             # The connection might have been lost and is still being closed
             await self._wait_for_teardown()
             return
-        # Cancel the main task, which will shut down the transport via __close_transport()
-        tasks = list(self.__running_tasks)
-        for task in tasks:
-            task.cancel()
+        # Cancel the main task. Its task group cancels the probe, then it shuts down the transport via
+        # __close_transport().
+        main_task = self.__main_task
+        assert main_task is not None  # The main task is started, when the connection is established
+        main_task.cancel()
         try:
-            # Wait for all tasks. The main loop needs longer than the probe, because it closes the transport.
-            results = await asyncio.gather(*tasks, return_exceptions=True)
+            # gather() returns the error, instead of raising it, so the transport is closed below in any case. If this
+            # coroutine is cancelled, it still waits until the main task is done.
+            result = (await asyncio.gather(main_task, return_exceptions=True))[0]
         finally:
             if self.__writer is not None:
-                # The main loop was cancelled before it started, so it could not close the transport
+                # The main task was cancelled before it started, so it could not close the transport
                 await self.__close_transport()
-        for result in results:
-            if isinstance(result, Exception):
-                raise result  # The transport could not be closed
+        if isinstance(result, Exception):
+            raise result  # The transport could not be closed
 
     async def __close_transport(self) -> None:
         # Flush data
         try:
-            # This assertion is always true, because the function is only called by __main_loop(), which is started
-            # after self.__writer is assigned.
+            # This assertion is always true, because the function is only called by the main task, which is started
+            # after self.__writer is assigned, or by disconnect(), if the connection is up.
             writer = self.__writer
             assert writer is not None
             try:

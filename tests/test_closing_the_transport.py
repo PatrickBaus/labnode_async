@@ -89,3 +89,25 @@ def test_a_request_answered_just_before_the_connection_is_lost(monkeypatch: pyte
             return result
 
     assert asyncio.run(scenario()) == {DEVICE_TYPE: 7}
+
+
+@pytest.mark.parametrize("probe", [False, True])
+def test_disconnecting_right_after_connecting_closes_the_connection(
+    monkeypatch: pytest.MonkeyPatch, probe: bool
+) -> None:
+    """The main task is cancelled before it started, so disconnect() closes the transport. No task is left behind."""
+    if probe:  # The probe is started by the main task, so it is never started
+        monkeypatch.setattr("labnode_async.ip_connection.enable_tcp_keepalive", lambda *_args: False)
+
+    async def scenario() -> None:
+        async with FakeLabnode() as labnode:
+            connection = IPConnection(HOST, labnode.port)
+            await connection.connect()
+            writer = writer_of(connection)
+            await connection.disconnect()
+            assert not connection.is_connected
+            assert writer_of(connection) is None
+            assert writer.transport.is_closing()
+            await until(lambda: not tasks_of(connection) and labnode.closed == 1)
+
+    asyncio.run(scenario())

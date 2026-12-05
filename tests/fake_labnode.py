@@ -95,8 +95,22 @@ async def until(condition: Callable[[], object]) -> None:
 
 
 def tasks_of(connection: Connection) -> set[asyncio.Task]:
-    """The background tasks of a connection"""
-    return getattr(connection, "_Connection__running_tasks")
+    """
+    The background tasks of a connection, that are not done: the main loop and the probe. They are named after the
+    connection.
+    """
+    return {task for task in asyncio.all_tasks() if task.get_name().startswith(f"{connection} ")}
+
+
+def task_of(connection: Connection, role: str) -> asyncio.Task:
+    """A background task of a connection, that is not done: the 'main loop' or the 'probe'"""
+    (task,) = (task for task in asyncio.all_tasks() if task.get_name() == f"{connection} {role}")
+    return task
+
+
+def main_task_of(connection: Connection) -> asyncio.Task | None:
+    """The task of the main loop, as the connection keeps it"""
+    return getattr(connection, "_Connection__main_task")
 
 
 def reader_of(connection: Connection) -> asyncio.StreamReader:
