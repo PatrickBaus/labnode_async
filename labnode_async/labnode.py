@@ -17,6 +17,7 @@
 #
 # ##### END GPL LICENSE BLOCK #####
 """The abstract base class for all labnodes"""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

@@ -2,33 +2,31 @@
 # See https://pre-commit.com/hooks.html for more hooks
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: c4a0b883114b00d8d76b479c820ce7950211c99b  # frozen: v4.5.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
     -   id: check-executables-have-shebangs
-    -   id: check-shebang-scripts-are-executable
         # Check for invalid files
     -   id: check-toml
         # Check Python files
     -   id: end-of-file-fixer
-    -   id: fix-encoding-pragma
-        args: [--remove]
     -   id: mixed-line-ending
         args: [ --fix=lf ]
+    -   id: check-executables-have-shebangs
     -   id: requirements-txt-fixer
     -   id: trailing-whitespace
         args: [ --markdown-linebreak-ext=md ]
 -   repo: https://github.com/psf/black
-    rev: 3702ba224ecffbcec30af640c149f231d90aebdb  # frozen: 24.4.2
+    rev: 258e7dbf348bc23cb70b8cdf693481c04634ebcc  # frozen: 26.10.1
     hooks:
     -   id: black
         args: ['labnode_async']
 -   repo: https://github.com/asottile/blacken-docs
-    rev: 960ead214cd1184149d366c6d27ca6c369ce46b6  # frozen: 1.16.0
+    rev: a4325452c78e8296e792485f8d447ead5d9f8f09  # frozen: 1.21.0
     hooks:
     -   id: blacken-docs
         args: [ --line-length=120 ]
 -   repo: https://github.com/PyCQA/isort
-    rev: c655831799765e9593989ee12faba13b6ca391a5  # frozen: 5.13.2
+    rev: 9f905615631c545f5aea2516508109350d1d2f7d  # frozen: 9.0.2
     hooks:
     -   id: isort
 -   repo: local
@@ -40,6 +38,6 @@ repos:
         types: [ python ]
         require_serial: true
 -   repo: https://github.com/pre-commit/mirrors-mypy
-    rev: e5ea6670624c24f8321f6328ef3176dbba76db46  # frozen: v1.10.0
+    rev: ad26ebfa797fcb9b8f83275937c1c1d6e126719c  # frozen: v2.4.1
     hooks:
     -   id: mypy

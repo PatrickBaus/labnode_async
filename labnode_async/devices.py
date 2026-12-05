@@ -19,6 +19,7 @@
 """
 All device and command specific constants are found here. All setters are positive integers, while getters are negative.
 """
+
 from enum import IntEnum, unique
 
 

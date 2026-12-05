@@ -17,6 +17,7 @@
 #
 # ##### END GPL LICENSE BLOCK #####
 """The labnode PID controller driver"""
+
 from __future__ import annotations
 
 import logging
