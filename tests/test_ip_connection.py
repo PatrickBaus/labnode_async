@@ -10,11 +10,9 @@ import asyncio
 import errno
 import logging
 import socket
-from typing import Any, Callable
+from typing import Any
 
-import cbor2 as cbor
 import pytest
-from cobs import cobs
 
 from labnode_async import IPConnection
 from labnode_async.connection import NotConnectedError
@@ -26,64 +24,10 @@ from labnode_async.ip_connection import (
     enable_tcp_keepalive,
 )
 
-HOST = "127.0.0.1"
+from .fake_labnode import HOST, FakeLabnode, until
+
 LOGGER = "labnode_async"
 PROBE = {FunctionID.GET_API_VERSION.value: None}
-
-
-def answer(request: dict[int, Any]) -> dict[int, Any] | None:
-    """A Labnode, that answers all requests"""
-    return {key: [0, 1, 0] if key == FunctionID.GET_API_VERSION.value else 1 for key in request}
-
-
-class FakeLabnode:
-    """A Labnode on a local port. It records the requests and answers them with `responder`, if it returns a reply."""
-
-    def __init__(self, responder: Callable[[dict[int, Any]], dict[int, Any] | None] | None = answer) -> None:
-        self.requests: list[dict[int, Any]] = []
-        self.responder = responder
-        self.server: asyncio.AbstractServer | None = None
-        self.port = 0
-
-    async def __aenter__(self) -> FakeLabnode:
-        self.server = await asyncio.start_server(self.serve, HOST, 0)
-        self.port = self.server.sockets[0].getsockname()[1]
-        return self
-
-    async def __aexit__(self, *_exc_info: Any) -> None:
-        assert self.server is not None
-        self.server.close()
-        await self.server.wait_closed()
-
-    async def serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        """Answer the requests of a client"""
-        try:
-            while True:
-                request = cbor.loads(cobs.decode((await reader.readuntil(b"\x00"))[:-1]))
-                number = request.pop(FunctionID.REQUEST_ID.value)
-                self.requests.append(request)
-                reply = None if self.responder is None else self.responder(request)
-                if reply is not None:
-                    reply[FunctionID.REQUEST_ID.value] = number
-                    writer.write(cobs.encode(cbor.dumps(reply)) + b"\x00")
-        except (asyncio.IncompleteReadError, ConnectionError):
-            pass
-        finally:
-            writer.close()
-
-    async def wait_for_requests(self, count: int) -> list[dict[int, Any]]:
-        """Wait until a number of requests has been received."""
-        await until(lambda: len(self.requests) >= count)
-        return self.requests
-
-
-async def until(condition: Callable[[], object]) -> None:
-    """Wait until a condition is met, that is fulfilled by a task in the background."""
-    for _ in range(5000):
-        if condition():
-            return
-        await asyncio.sleep(0.001)
-    raise TimeoutError
 
 
 def options_of(connection: IPConnection) -> tuple[int, int, int, int]:
