@@ -39,16 +39,26 @@ dynamic = ["version"]
 "Documentation" = "https://patrickbaus.github.io/labnode_async/"
 
 [project.optional-dependencies]
-dev = [
-    "black", "build", "isort", "mypy", "pre-commit", "pylint", "pytest", "twine",
+# Needed to run the test suite. pytest-cov measures the coverage, see the [tool.coverage] sections below.
+test = [
+    "pytest", "pytest-cov",
 ]
-
+# Linters and type checkers. pylint also checks tests/, so it needs their dependencies.
+lint = [
+    "labnode-async[test]",
+    "black", "isort", "mypy", "pre-commit", "pylint", "setuptools",
+]
+# Building and publishing to PyPI
+build = [
+    "build", "twine",
+]
+# Building the documentation
 doc = [
     "myst-parser", "sphinx",
 ]
-
-test = [
-    "mypy", "pylint", "pytest", "pytest-cov",
+# Everything needed for development
+dev = [
+    "labnode-async[test,lint,build,doc]",
 ]
 
 [tool.pylint.'MESSAGES CONTROL']
@@ -73,6 +83,8 @@ markers = [
 [tool.coverage.run]
 branch = true
 source = ["labnode_async"]
+# Required by python-coverage-comment-action, it matches the paths in .coverage against the files of the repository
+relative_files = true
 
 [tool.coverage.report]
 # Every line and every branch of the library must be tested
