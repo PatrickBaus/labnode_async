@@ -57,10 +57,73 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">socket</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Tuple</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">Connection</span><span class="p">,</span> <span class="n">NotConnectedError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionID</span>
+
+<span class="n">DEFAULT_KEEPALIVE_IDLE</span> <span class="o">=</span> <span class="mf">10.0</span>  <span class="c1"># in seconds, the time without data, before the first keepalive probe is sent</span>
+<span class="n">DEFAULT_KEEPALIVE_INTERVAL</span> <span class="o">=</span> <span class="mf">5.0</span>  <span class="c1"># in seconds, the time between two unanswered keepalive probes</span>
+<span class="n">DEFAULT_KEEPALIVE_COUNT</span> <span class="o">=</span> <span class="mi">3</span>  <span class="c1"># The number of unanswered keepalive probes, after which the connection is dead</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">enable_tcp_keepalive</span><span class="p">(</span><span class="n">sock</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">idle</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">interval</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Enable TCP keepalive on a socket, so that the operating system detects a host that vanished without closing the</span>
+<span class="sd">    connection, e.g. after a power loss or if the cable was pulled. Without it, an idle connection looks healthy</span>
+<span class="sd">    forever. The connection is declared dead after `idle` + `count` * `interval` seconds without an answer and the</span>
+<span class="sd">    socket fails with ETIMEDOUT.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    sock: socket.socket or asyncio.trsock.TransportSocket</span>
+<span class="sd">        The socket of the connection</span>
+<span class="sd">    idle: float</span>
+<span class="sd">        The time in seconds without data, before the first probe is sent</span>
+<span class="sd">    interval: float</span>
+<span class="sd">        The time in seconds between two unanswered probes</span>
+<span class="sd">    count: int</span>
+<span class="sd">        The number of unanswered probes, after which the connection is dead</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    bool</span>
+<span class="sd">        True, if keepalive was enabled and the idle time, the interval and the count were all set. If False, the</span>
+<span class="sd">        operating system does not detect a dead peer in time on its own.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">sock</span><span class="o">.</span><span class="n">setsockopt</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">SOL_SOCKET</span><span class="p">,</span> <span class="n">socket</span><span class="o">.</span><span class="n">SO_KEEPALIVE</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="c1"># macOS calls the idle time TCP_KEEPALIVE. The values are whole seconds.</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPIDLE"</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPALIVE"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">idle</span><span class="p">))),</span>
+        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPINTVL"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">interval</span><span class="p">))),</span>
+        <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"TCP_KEEPCNT"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">count</span><span class="p">)),</span>
+    <span class="p">)</span>
+    <span class="n">configured</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">for</span> <span class="n">option</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">OSError</span><span class="p">(</span><span class="s2">"Not supported by the operating system"</span><span class="p">)</span>
+            <span class="n">sock</span><span class="o">.</span><span class="n">setsockopt</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">IPPROTO_TCP</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+            <span class="n">configured</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">configured</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"SIO_KEEPALIVE_VALS"</span><span class="p">):</span>
+        <span class="c1"># Windows before Windows 10 version 1709 only sets the idle time and the interval, in milliseconds, with an</span>
+        <span class="c1"># ioctl. The number of probes is fixed by the operating system, so it does not count as configured. The</span>
+        <span class="c1"># TransportSocket of asyncio does not offer ioctl(), so it is called on a socket object, that shares the handle.</span>
+        <span class="n">raw_socket</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socket</span><span class="p">(</span><span class="n">fileno</span><span class="o">=</span><span class="n">sock</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">raw_socket</span><span class="o">.</span><span class="n">ioctl</span><span class="p">(</span>  <span class="c1"># type: ignore[attr-defined]  # Only available on Windows</span>
+                <span class="n">socket</span><span class="o">.</span><span class="n">SIO_KEEPALIVE_VALS</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">idle</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">interval</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">))</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+            <span class="k">pass</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">raw_socket</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span>  <span class="c1"># Do not close the socket of the connection</span>
+    <span class="k">return</span> <span class="n">configured</span>
 
 
 <div class="viewcode-block" id="IPConnection">
@@ -88,7 +151,16 @@
 
 <div class="viewcode-block" id="IPConnection.__init__">
 <a class="viewcode-back" href="../../modules.html#labnode_async.IPConnection.__init__">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hostname</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4223</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>  <span class="c1"># pylint: disable=too-many-arguments  # The keepalive settings are keyword-only</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">hostname</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4223</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.5</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">keepalive_idle</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_KEEPALIVE_IDLE</span><span class="p">,</span>
+        <span class="n">keepalive_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_KEEPALIVE_INTERVAL</span><span class="p">,</span>
+        <span class="n">keepalive_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_KEEPALIVE_COUNT</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -98,9 +170,18 @@
 <span class="sd">            port of the endpoint</span>
 <span class="sd">        timeout: float</span>
 <span class="sd">            the timeout in seconds used when making queries or connection attempts</span>
+<span class="sd">        keepalive_idle: float</span>
+<span class="sd">            The time in seconds without data from the Labnode, before it is probed. A Labnode that vanished without</span>
+<span class="sd">            closing the connection, e.g. after a power loss, is detected after `keepalive_idle` + `keepalive_interval`</span>
+<span class="sd">            * `keepalive_count` seconds. The connection is then closed, as if the Labnode had closed it.</span>
+<span class="sd">        keepalive_interval: float</span>
+<span class="sd">            The time in seconds between two unanswered probes</span>
+<span class="sd">        keepalive_count: int</span>
+<span class="sd">            The number of unanswered probes, after which the Labnode is considered dead</span>
 <span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">timeout</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__host</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">hostname</span><span class="p">,</span> <span class="n">port</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__keepalive</span> <span class="o">=</span> <span class="n">keepalive_idle</span><span class="p">,</span> <span class="n">keepalive_interval</span><span class="p">,</span> <span class="n">keepalive_count</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">setLevel</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">ERROR</span><span class="p">)</span>  <span class="c1"># Only log really important messages</span></div>
 
@@ -150,7 +231,16 @@
             <span class="c1"># wait_for() blocks until the request is done if timeout is None</span>
             <span class="n">reader</span><span class="p">,</span> <span class="n">writer</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait_for</span><span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">open_connection</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__host</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">timeout</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Labnode IP connection established to host '</span><span class="si">%s</span><span class="s2">:</span><span class="si">%i</span><span class="s2">'"</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__host</span><span class="p">)</span>
-            <span class="k">await</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_connect</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">)</span></div>
+            <span class="k">await</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_connect</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">writer</span><span class="p">)</span>
+
+            <span class="c1"># Detect a Labnode, that vanished without closing the connection. Let the operating system do it, if it can.</span>
+            <span class="n">sock</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">get_extra_info</span><span class="p">(</span><span class="s2">"socket"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">sock</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">enable_tcp_keepalive</span><span class="p">(</span><span class="n">sock</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__keepalive</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                    <span class="s2">"TCP keepalive is not supported for host '</span><span class="si">%s</span><span class="s2">:</span><span class="si">%i</span><span class="s2">', probing the host instead."</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__host</span>
+                <span class="p">)</span>
+                <span class="n">idle</span><span class="p">,</span> <span class="n">interval</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__keepalive</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_start_probe</span><span class="p">(</span><span class="n">idle</span><span class="p">,</span> <span class="n">interval</span> <span class="o">*</span> <span class="n">count</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

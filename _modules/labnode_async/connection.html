@@ -114,6 +114,7 @@
 <span class="sd">            the timeout in seconds used when making queries or connection attempts</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="n">asyncio</span><span class="o">.</span><span class="n">Task</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__last_received</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1"># The time of the event loop, when the last packet was received</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__reader</span><span class="p">:</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">StreamReader</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span><span class="p">:</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">StreamWriter</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__request_id_queue</span><span class="p">:</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Queue</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Queue</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
@@ -244,7 +245,45 @@
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__reader</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span> <span class="o">=</span> <span class="n">reader</span><span class="p">,</span> <span class="n">writer</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">__last_received</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__main_loop</span><span class="p">()))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_start_probe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">idle</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Probe the Labnode, if it was idle for `idle` seconds. This is the fallback for operating systems, that do not</span>
+<span class="sd">        support TCP keepalive with custom timings. If the probe is not answered within `timeout` seconds, the Labnode</span>
+<span class="sd">        is gone and the connection is closed, as if the remote endpoint had closed it.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        idle: float</span>
+<span class="sd">            The time in seconds without data from the Labnode, before it is probed</span>
+<span class="sd">        timeout: float</span>
+<span class="sd">            The time in seconds, after which an unanswered probe closes the connection</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__probe_loop</span><span class="p">(</span><span class="n">idle</span><span class="p">,</span> <span class="n">timeout</span><span class="p">)))</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__probe_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">idle</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
+        <span class="k">while</span> <span class="s2">"connected"</span><span class="p">:</span>
+            <span class="n">idle_for</span> <span class="o">=</span> <span class="n">loop</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">__last_received</span>
+            <span class="k">if</span> <span class="n">idle_for</span> <span class="o">&lt;</span> <span class="n">idle</span><span class="p">:</span>
+                <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">idle</span> <span class="o">-</span> <span class="n">idle_for</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Probing the idle Labnode at '</span><span class="si">%s</span><span class="s2">'"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">endpoint</span><span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="c1"># A harmless query. A single request suffices, because TCP retransmits it, if it is lost.</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__send_request</span><span class="p">({</span><span class="n">FunctionID</span><span class="o">.</span><span class="n">GET_API_VERSION</span><span class="p">:</span> <span class="kc">None</span><span class="p">},</span> <span class="kc">True</span><span class="p">,</span> <span class="n">timeout</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="s2">"The Labnode at '</span><span class="si">%s</span><span class="s2">' did not answer the probe. Closing the connection."</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">endpoint</span>
+                <span class="p">)</span>
+                <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># The connection is still open, because the request timed out</span>
+                <span class="c1"># The reader sees the end of the stream, so the main loop closes the connection as usual</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span><span class="o">.</span><span class="n">transport</span><span class="o">.</span><span class="n">abort</span><span class="p">()</span>
+                <span class="k">return</span>
+            <span class="k">except</span> <span class="ne">ConnectionError</span><span class="p">:</span>
+                <span class="k">return</span>  <span class="c1"># The connection was closed in the meantime</span>
 
 <div class="viewcode-block" id="Connection.send_request">
 <a class="viewcode-back" href="../../modules.html#labnode_async.connection.Connection.send_request">[docs]</a>
@@ -265,6 +304,12 @@
 <span class="sd">        dict</span>
 <span class="sd">            A dictionary with results and/or ACKs. They dictionary keys are the FunctionIDs of the request.</span>
 <span class="sd">        """</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__send_request</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">response_expected</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__timeout</span><span class="p">)</span></div>
+
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__send_request</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">FunctionID</span> <span class="o">|</span> <span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">response_expected</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_connected</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">NotConnectedError</span><span class="p">(</span><span class="s2">"Not connected"</span><span class="p">)</span>
         <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># already done in self.is_connected</span>
@@ -284,7 +329,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">__pending_requests</span><span class="p">[</span><span class="n">request_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Future</span><span class="p">()</span>
                 <span class="k">try</span><span class="p">:</span>
                     <span class="c1"># wait_for() blocks until the request is done if timeout is None</span>
-                    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait_for</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__pending_requests</span><span class="p">[</span><span class="n">request_id</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">__timeout</span><span class="p">)</span>
+                    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait_for</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__pending_requests</span><span class="p">[</span><span class="n">request_id</span><span class="p">],</span> <span class="n">timeout</span><span class="p">)</span>
                 <span class="k">finally</span><span class="p">:</span>
                     <span class="c1"># Cleanup. Note: The request_id, might not be in the dict anymore, because</span>
                     <span class="c1"># if the remote endpoint shuts down the connection, __close_transport() is called,</span>
@@ -301,8 +346,7 @@
             <span class="k">return</span> <span class="kc">None</span>
         <span class="k">finally</span><span class="p">:</span>
             <span class="c1"># Return the sequence number</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">__request_id_queue</span><span class="o">.</span><span class="n">put_nowait</span><span class="p">(</span><span class="n">request_id</span><span class="p">)</span></div>
-
+            <span class="bp">self</span><span class="o">.</span><span class="n">__request_id_queue</span><span class="o">.</span><span class="n">put_nowait</span><span class="p">(</span><span class="n">request_id</span><span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__read_packets</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -320,6 +364,7 @@
                     <span class="c1"># Always true, because the function is only called by __main_loop()</span>
                     <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">__reader</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
                     <span class="n">data</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__reader</span><span class="o">.</span><span class="n">readuntil</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_SEPARATOR</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__last_received</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Received COBS encoded data: </span><span class="si">%(data)s</span><span class="s2">"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">hex</span><span class="p">()})</span>
                 <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__decode_data</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Unpacked CBOR encoded data: </span><span class="si">%(data)s</span><span class="s2">"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">hex</span><span class="p">()})</span>
@@ -328,8 +373,9 @@
 
                 <span class="c1"># TODO: Add some pydantic type checking here</span>
                 <span class="k">yield</span> <span class="n">result</span>
-            <span class="k">except</span> <span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">IncompleteReadError</span><span class="p">,</span> <span class="ne">ConnectionResetError</span><span class="p">):</span>
-                <span class="c1"># the remote endpoint closed the connection</span>
+            <span class="k">except</span> <span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">IncompleteReadError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">):</span>
+                <span class="c1"># the remote endpoint closed the connection, or the TCP keepalive of the operating system failed the</span>
+                <span class="c1"># socket with ETIMEDOUT, because the remote endpoint vanished</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">__logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
                     <span class="s2">"Labnode serial connection: The remote endpoint '</span><span class="si">%s</span><span class="s2">' closed the connection."</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">endpoint</span>
                 <span class="p">)</span>
@@ -368,6 +414,10 @@
                 <span class="c1"># Read packets from the socket and process them.</span>
                 <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__process_packet</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span>
         <span class="k">finally</span><span class="p">:</span>
+            <span class="c1"># Stop the probe, if there is one</span>
+            <span class="k">for</span> <span class="n">task</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">task</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">current_task</span><span class="p">():</span>
+                    <span class="n">task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
             <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__close_transport</span><span class="p">()</span>
 
 <div class="viewcode-block" id="Connection.disconnect">
@@ -386,7 +436,10 @@
         <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">CancelledError</span><span class="p">:</span>
             <span class="k">pass</span>
         <span class="k">finally</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__running_tasks</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__writer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># The main loop was cancelled before it started, so it could not close the transport</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">__close_transport</span><span class="p">()</span></div>
 
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">__close_transport</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -404,8 +457,10 @@
             <span class="c1"># Ignore connection related errors, because we are dropping the connection anyway</span>
             <span class="k">pass</span>
         <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">exc</span><span class="o">.</span><span class="n">errno</span> <span class="o">==</span> <span class="n">errno</span><span class="o">.</span><span class="n">ENOTCONN</span><span class="p">:</span>
-                <span class="k">pass</span>  <span class="c1"># Socket is no longer connected, so we can't send the EOF.</span>
+            <span class="k">if</span> <span class="n">exc</span><span class="o">.</span><span class="n">errno</span> <span class="ow">in</span> <span class="p">(</span><span class="n">errno</span><span class="o">.</span><span class="n">ENOTCONN</span><span class="p">,</span> <span class="n">errno</span><span class="o">.</span><span class="n">ETIMEDOUT</span><span class="p">):</span>
+                <span class="c1"># Socket is no longer connected, so we can't send the EOF. ETIMEDOUT is raised, if the TCP keepalive</span>
+                <span class="c1"># of the operating system has declared the remote endpoint dead.</span>
+                <span class="k">pass</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">raise</span>
         <span class="k">finally</span><span class="p">:</span>
