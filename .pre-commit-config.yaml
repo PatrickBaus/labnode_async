@@ -2,7 +2,7 @@
 # See https://pre-commit.com/hooks.html for more hooks
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.5.0
+    rev: c4a0b883114b00d8d76b479c820ce7950211c99b  # frozen: v4.5.0
     hooks:
     -   id: check-executables-have-shebangs
     -   id: check-shebang-scripts-are-executable
@@ -18,17 +18,17 @@ repos:
     -   id: trailing-whitespace
         args: [ --markdown-linebreak-ext=md ]
 -   repo: https://github.com/psf/black
-    rev: 24.4.2
+    rev: 3702ba224ecffbcec30af640c149f231d90aebdb  # frozen: 24.4.2
     hooks:
     -   id: black
         args: ['labnode_async']
 -   repo: https://github.com/asottile/blacken-docs
-    rev: 1.16.0
+    rev: 960ead214cd1184149d366c6d27ca6c369ce46b6  # frozen: 1.16.0
     hooks:
     -   id: blacken-docs
         args: [ --line-length=120 ]
 -   repo: https://github.com/PyCQA/isort
-    rev: 5.13.2
+    rev: c655831799765e9593989ee12faba13b6ca391a5  # frozen: 5.13.2
     hooks:
     -   id: isort
 -   repo: local
@@ -40,6 +40,6 @@ repos:
         types: [ python ]
         require_serial: true
 -   repo: https://github.com/pre-commit/mirrors-mypy
-    rev: 'v1.10.0'
+    rev: e5ea6670624c24f8321f6328ef3176dbba76db46  # frozen: v1.10.0
     hooks:
     -   id: mypy
