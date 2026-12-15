@@ -5,10 +5,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Readme &#8212; labnode_async v1.2.1.dev4 documentation</title>
+    <title>Readme &#8212; labnode_async v1.2.1.dev5 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/nature.css?v=279e0f84" />
-    <script src="_static/documentation_options.js?v=fa216f22"></script>
+    <script src="_static/documentation_options.js?v=5e59eb3b"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
@@ -31,7 +31,7 @@
         <li class="right" >
           <a href="index.html" title="Home"
              accesskey="P">previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="index.html">labnode_async v1.2.1.dev4 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="index.html">labnode_async v1.2.1.dev5 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">Readme</a></li> 
       </ul>
     </div>  
@@ -102,7 +102,17 @@ also handle cleanup. By the way: Context managers are great!</p>
 </div>
 <p>Every device class names its type: <code class="docutils literal notranslate"><span class="pre">device_identifier()</span></code> returns the <code class="docutils literal notranslate"><span class="pre">DeviceIdentifier</span></code> reported by the Labnode, e.g.
 <code class="docutils literal notranslate"><span class="pre">DeviceIdentifier.PID</span></code>, and <code class="docutils literal notranslate"><span class="pre">device_name()</span></code> a human-readable name, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;PID</span> <span class="pre">Controller&quot;</span></code>. Both are class methods, so
-they can be called on the class as well as on a device.</p>
+they can be called on the class as well as on a device. <code class="docutils literal notranslate"><span class="pre">function_ids()</span></code> returns the enum of the function ids of the
+device type, e.g. <code class="docutils literal notranslate"><span class="pre">PidFunctionID</span></code>; its getters (<code class="docutils literal notranslate"><span class="pre">GET_*</span></code>) are the values, that <code class="docutils literal notranslate"><span class="pre">get_by_function_id()</span></code> reads.</p>
+<p><code class="docutils literal notranslate"><span class="pre">device_factory.devices</span></code> lists the supported device classes, a read-only mapping of their <code class="docutils literal notranslate"><span class="pre">DeviceIdentifier</span></code> to the
+class:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">labnode_async.device_factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">device_factory</span>
+
+<span class="k">for</span> <span class="n">identifier</span><span class="p">,</span> <span class="n">device</span> <span class="ow">in</span> <span class="n">device_factory</span><span class="o">.</span><span class="n">devices</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">getters</span> <span class="o">=</span> <span class="p">[</span><span class="n">member</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">member</span> <span class="ow">in</span> <span class="n">device</span><span class="o">.</span><span class="n">function_ids</span><span class="p">()</span> <span class="k">if</span> <span class="n">member</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"GET_"</span><span class="p">)]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">identifier</span><span class="p">,</span> <span class="n">device</span><span class="o">.</span><span class="n">device_name</span><span class="p">(),</span> <span class="n">getters</span><span class="p">)</span>
+</pre></div>
+</div>
 <p>See <a href="#id3"><span class="problematic" id="id4">examples/</span></a> for more working examples.</p>
 </section>
 <section id="versioning">
@@ -204,7 +214,7 @@ after a tag get a development version like <code class="docutils literal notrans
         <li class="right" >
           <a href="index.html" title="Home"
              >previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="index.html">labnode_async v1.2.1.dev4 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="index.html">labnode_async v1.2.1.dev5 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">Readme</a></li> 
       </ul>
     </div>
