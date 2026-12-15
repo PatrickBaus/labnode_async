@@ -11,6 +11,18 @@ This is the Python3 asyncio API library for the [Labnode](https://github.com/TU-
 
 The library is fully type-hinted.
 
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+
+- [Documentation](#documentation)
+- [Setup](#setup)
+- [Usage](#usage)
+- [Versioning](#versioning)
+- [Authors](#authors)
+- [License](#license)
+
+<!-- END doctoc -->
+
 ## Documentation
 The full documentation can be found on GitHub Pages:
 [https://patrickbaus.github.io/labnode_async/](https://patrickbaus.github.io/labnode_async/). I use the
