@@ -58,7 +58,18 @@ async with IPConnection("192.168.0.2") as device:
 
 Every device class names its type: `device_identifier()` returns the `DeviceIdentifier` reported by the Labnode, e.g.
 `DeviceIdentifier.PID`, and `device_name()` a human-readable name, e.g. `"PID Controller"`. Both are class methods, so
-they can be called on the class as well as on a device.
+they can be called on the class as well as on a device. `function_ids()` returns the enum of the function ids of the
+device type, e.g. `PidFunctionID`; its getters (`GET_*`) are the values, that `get_by_function_id()` reads.
+
+`device_factory.devices` lists the supported device classes, a read-only mapping of their `DeviceIdentifier` to the
+class:
+```python
+from labnode_async.device_factory import device_factory
+
+for identifier, device in device_factory.devices.items():
+    getters = [member.name for member in device.function_ids() if member.name.startswith("GET_")]
+    print(identifier, device.device_name(), getters)
+```
 
 See [examples/](/examples/) for more working examples.
 

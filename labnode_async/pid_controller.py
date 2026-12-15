@@ -75,6 +75,12 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """The human-readable name of the device type"""
         return cls.__DEVICE_NAME
 
+    @classmethod
+    @override
+    def function_ids(cls) -> type[PidFunctionID]:
+        """The function ids of the PID controller"""
+        return PidFunctionID
+
     _RAW_TO_UNIT: dict[PidFunctionID, Callable] = {
         # We need to truncate to 100 %rH according to the datasheet.
         # The datasheet is *wrong* about the conversion formula. Slightly wrong, but wrong nonetheless.
