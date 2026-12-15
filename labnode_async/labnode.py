@@ -21,8 +21,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from enum import IntEnum
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
+
+from labnode_async.devices import FunctionID
 
 if TYPE_CHECKING:
     from labnode_async.connection import Connection
@@ -53,6 +56,18 @@ class Labnode(ABC):
         str
             The human-readable name of the device type, e.g. "PID Controller"
         """
+
+    @classmethod
+    def function_ids(cls) -> type[IntEnum]:
+        """
+        Returns
+        -------
+        type[IntEnum]
+            The function ids of the device type. The getters (``GET_*``) are the values, that can be read with
+            ``get_by_function_id()``. Device classes return their own enum, by default it is ``FunctionID``, the
+            function ids every Labnode supports.
+        """
+        return FunctionID
 
     @property
     def api_version(self) -> tuple[int, int, int]:

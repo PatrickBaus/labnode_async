@@ -22,6 +22,8 @@ The device factory which allows creating instances of Labnodes from their device
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from .devices import DeviceIdentifier
@@ -57,6 +59,14 @@ class DeviceFactory:
         """
         self.__available_devices[device.device_identifier()] = device
         return device
+
+    @property
+    def devices(self) -> Mapping[DeviceIdentifier, type[Labnode]]:
+        """
+        The registered device classes by their device identifier, a read-only view. Use it to list the supported
+        devices, their names (``device_name()``) and their function ids (``function_ids()``) without creating a device.
+        """
+        return MappingProxyType(self.__available_devices)
 
     def get(self, device_id: DeviceIdentifier, connection: Connection, *args: Any, **kwargs: Any) -> Labnode:
         """
