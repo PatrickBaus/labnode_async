@@ -44,8 +44,8 @@ async def main():
             if not isinstance(device, PidController):
                 raise TypeError(f"Expected a PID controller, but found {device}.")
             # Test setters
-            # await device.set_serial(1)
-            # await device.set_uuid(uuid.uuid4())    # Generate and set a random UUID
+            # await device.set_serial(serial=1)
+            # await device.set_uuid(uuid=uuid.uuid4())    # Generate and set a random UUID
             # In this example our input temperature range of the sensor is:
             # -40 °C - 125 °C and will be in Q16.16 (unsigned) notation,
             # this means it will be in the range of [0,1] in Q16.16 notation in units of (1/165 K)
@@ -53,29 +53,29 @@ async def main():
             # notation.
             # In order to convert from Q16 to Q20 we need divide by 2**16 and multiply by 2**20
             # As the units coming from the sensor are in (1/165 K) we need to multiply k_(pid) by 165.
-            # await device.set_kp(200 * 165 / 2**16 * 2**20)
-            # await device.set_ki(0.5 * 165 / 2**16 * 2**20)
-            # await device.set_kd(2.0 * 165 / 2**16 * 2**20)
+            # await device.set_kp(kp=200 * 165 / 2**16 * 2**20)
+            # await device.set_ki(ki=0.5 * 165 / 2**16 * 2**20)
+            # await device.set_kd(kd=2.0 * 165 / 2**16 * 2**20)
             # setpoint = 20.0
-            # await device.set_setpoint((setpoint + 40) / 165 * 2**16)
-            # await device.set_mac_address([0x00, 0xAA, 0xBB, 0xCC, 0xDE, 0x09])
-            # await device.set_lower_output_limit(0)
-            # await device.set_upper_output_limit(4095)
-            # await device.set_timeout(1)
-            # await device.set_dac_gain(False)
-            # await device.set_pid_feedback_direction(FeedbackDirection.NEGATIVE)
-            # await device.set_auto_resume(True)
-            # await device.set_enabled(False)
-            # await device.set_output(1200)
-            # await device.set_enabled(True)
-            # await device.set_secondary_pid_update_interval(1)
+            # await device.set_setpoint(value=(setpoint + 40) / 165 * 2**16)
+            # await device.set_mac_address(mac=[0x00, 0xAA, 0xBB, 0xCC, 0xDE, 0x09])
+            # await device.set_lower_output_limit(limit=0)
+            # await device.set_upper_output_limit(limit=4095)
+            # await device.set_timeout(timeout=1)
+            # await device.set_dac_gain(enable=False)
+            # await device.set_pid_feedback_direction(feedback=FeedbackDirection.NEGATIVE)
+            # await device.set_auto_resume(value=True)
+            # await device.set_enabled(enabled=False)
+            # await device.set_output(value=1200)
+            # await device.set_enabled(enabled=True)
+            # await device.set_secondary_pid_update_interval(value=1)
             # Secondary PID
-            # await device.set_kp(0.8*200 * 165 / 2**16 * 2**20, config_id=1)
-            # await device.set_ki(0.8*1.5 * 165 / 2**16 * 2**20, config_id=1)
-            # await device.set_kd(0.8*2.0 * 165 / 2**16 * 2**20, config_id=1)
+            # await device.set_kp(kp=0.8*200 * 165 / 2**16 * 2**20, config_id=1)
+            # await device.set_ki(ki=0.8*1.5 * 165 / 2**16 * 2**20, config_id=1)
+            # await device.set_kd(kd=0.8*2.0 * 165 / 2**16 * 2**20, config_id=1)
             # setpoint = 27.6
-            # await device.set_setpoint((setpoint + 40) / 165 * 2**16, config_id=1)
-            # await device.set_secondary_config(1)
+            # await device.set_setpoint(value=(setpoint + 40) / 165 * 2**16, config_id=1)
+            # await device.set_secondary_config(config_id=1)
 
             # Test getters
             print(f"Device Type: {device.device_name()} ({device.device_identifier().name})")

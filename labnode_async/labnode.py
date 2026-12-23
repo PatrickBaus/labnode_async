@@ -133,7 +133,7 @@ class Labnode(ABC):
         """
 
     @abstractmethod
-    async def get_by_function_id(self, function_id: int) -> Any:
+    async def get_by_function_id(self, *, function_id: int) -> Any:
         """
         Query a value by function id, instead of calling the named function.
 
@@ -148,7 +148,7 @@ class Labnode(ABC):
             The result of the query.
         """
 
-    async def set_uuid(self, uuid: UUID) -> None:
+    async def set_uuid(self, *, uuid: UUID) -> None:
         """
         Set the universally unique identifier of the node
 
