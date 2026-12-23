@@ -244,7 +244,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         Tuple of int
             The version number
         """
-        return await self.get_by_function_id(PidFunctionID.GET_SOFTWARE_VERSION)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_SOFTWARE_VERSION)
 
     @override
     async def get_hardware_version(self) -> tuple[int, int, int]:
@@ -256,7 +256,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         Tuple of int
             The revision number
         """
-        return await self.get_by_function_id(PidFunctionID.GET_HARDWARE_VERSION)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_HARDWARE_VERSION)
 
     @override
     async def get_serial(self) -> int:
@@ -268,7 +268,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         int
             The serial number of the device
         """
-        return await self.get_by_function_id(PidFunctionID.GET_SERIAL_NUMBER)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_SERIAL_NUMBER)
 
     async def get_device_temperature(self) -> Decimal:
         """
@@ -279,7 +279,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         Decimal
             The temperature of the onboard sensor in Kelvin
         """
-        return await self.get_by_function_id(PidFunctionID.GET_BOARD_TEMPERATURE)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_BOARD_TEMPERATURE)
 
     async def get_humidity(self) -> Decimal:
         """
@@ -290,7 +290,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         Decimal
             The humidity in %rH
         """
-        return await self.get_by_function_id(PidFunctionID.GET_HUMIDITY)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_HUMIDITY)
 
     async def get_mac_address(self) -> bytearray:
         """
@@ -301,9 +301,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         bytearray
             An array of length 6 which contains the MAC
         """
-        return await self.get_by_function_id(PidFunctionID.GET_MAC_ADDRESS)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_MAC_ADDRESS)
 
-    async def set_mac_address(self, mac: tuple[int, int, int, int, int, int] | list[int] | bytearray) -> None:
+    async def set_mac_address(self, *, mac: tuple[int, int, int, int, int, int] | list[int] | bytearray) -> None:
         """
         Set the MAC address used by the ethernet port.
 
@@ -335,11 +335,11 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
             raise FunctionNotImplementedError(
                 f"{PidFunctionID.GET_UUID.name} is only supported in api version >= 0.12.0"
             )
-        result = await self.get_by_function_id(PidFunctionID.GET_UUID)
+        result = await self.get_by_function_id(function_id=PidFunctionID.GET_UUID)
         return UUID(bytes=bytes(result))
 
     @override
-    async def set_uuid(self, uuid: UUID) -> None:
+    async def set_uuid(self, *, uuid: UUID) -> None:
         """
         Set the universally unique identifier of the node.
 
@@ -369,9 +369,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         bool
             True if the node keeps its enabled state after a reset
         """
-        return await self.get_by_function_id(PidFunctionID.GET_AUTO_RESUME)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_AUTO_RESUME)
 
-    async def set_auto_resume(self, value: bool):
+    async def set_auto_resume(self, *, value: bool):
         """
         Set the controller to automatically load the previous settings and resume its action.
 
@@ -382,7 +382,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """
         await self.__send_single_request(PidFunctionID.SET_AUTO_RESUME, bool(value))
 
-    async def set_lower_output_limit(self, limit: int) -> None:
+    async def set_lower_output_limit(self, *, limit: int) -> None:
         """
         Set the minimum output of the DAC in bit values.
 
@@ -410,9 +410,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         int
             The minimum output in bit
         """
-        return await self.get_by_function_id(PidFunctionID.GET_LOWER_OUTPUT_LIMIT)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_LOWER_OUTPUT_LIMIT)
 
-    async def set_upper_output_limit(self, limit: int) -> None:
+    async def set_upper_output_limit(self, *, limit: int) -> None:
         """
         Set the maximum output of the DAC in bit values.
 
@@ -440,9 +440,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         int
             The upper limit for the output DAC
         """
-        return await self.get_by_function_id(PidFunctionID.GET_UPPER_OUTPUT_LIMIT)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_UPPER_OUTPUT_LIMIT)
 
-    async def set_timeout(self, timeout: float) -> None:
+    async def set_timeout(self, *, timeout: float) -> None:
         """
         Set the timeout, that defines when the controller switches to fallback mode. The time is measured in s.
 
@@ -463,9 +463,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         float
             The time in seconds, that the controller waits between updates
         """
-        return (await self.get_by_function_id(PidFunctionID.GET_TIMEOUT)) / 1000
+        return (await self.get_by_function_id(function_id=PidFunctionID.GET_TIMEOUT)) / 1000
 
-    async def set_dac_gain(self, enable: bool) -> None:
+    async def set_dac_gain(self, *, enable: bool) -> None:
         """
         Set the gain of the DAC to x2. This will increase the output voltage range from 0..5V to 0..10V.
 
@@ -485,9 +485,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         bool
             True if the gain is enabled
         """
-        return await self.get_by_function_id(PidFunctionID.GET_GAIN)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_GAIN)
 
-    async def set_pid_feedback_direction(self, feedback: FeedbackDirection) -> None:
+    async def set_pid_feedback_direction(self, *, feedback: FeedbackDirection) -> None:
         """
         Set the sign of the pid output. This needs to be adjusted according to the actuator used to
         control the plant. Typically, it is assumed, that the feedback is negative. For example, when
@@ -513,9 +513,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         FeedbackDirection
             The direction of the controller response
         """
-        return FeedbackDirection(await self.get_by_function_id(PidFunctionID.GET_DIRECTION))
+        return FeedbackDirection(await self.get_by_function_id(function_id=PidFunctionID.GET_DIRECTION))
 
-    async def set_output(self, value: int) -> None:
+    async def set_output(self, *, value: int) -> None:
         """
         Set the output value of the DAC. This function only works, when the controller mode is set to disabled (manual).
         Use `set_enabled(false)`.
@@ -536,9 +536,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         int
             The output of the DAC in bit
         """
-        return await self.get_by_function_id(PidFunctionID.GET_OUTPUT)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_OUTPUT)
 
-    async def set_enabled(self, enabled: bool) -> None:
+    async def set_enabled(self, *, enabled: bool) -> None:
         """
         Set the PID controller to enabled/automatic or disabled/manual mode.
 
@@ -558,7 +558,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         bool
             True if the controller is enabled
         """
-        return await self.get_by_function_id(PidFunctionID.GET_ENABLED)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_ENABLED)
 
     async def __set_kx(self, function_id: PidFunctionID, kx: int) -> None:  # pylint: disable=invalid-name
         """
@@ -587,7 +587,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         except InvalidFormatError:
             raise ValueError("Invalid PID constant") from None
 
-    async def set_kp(self, kp: int, config_id: int = 0) -> None:  # pylint: disable=invalid-name
+    async def set_kp(self, *, kp: int, config_id: int = 0) -> None:  # pylint: disable=invalid-name
         """
         Set the PID Kp parameter. The Kp, Ki, Kd parameters are stored in Q16.16 format.
 
@@ -604,7 +604,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         else:
             await self.__set_kx(PidFunctionID.SET_SECONDARY_KP, kp)
 
-    async def get_kp(self, config_id: int = 0) -> int:
+    async def get_kp(self, *, config_id: int = 0) -> int:
         """
         Get the PID Kp parameter. The Kp, Ki, Kd parameters are stored in Q16.16 format.
 
@@ -620,16 +620,16 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """
         assert config_id in (0, 1)
         if config_id == 0:
-            return await self.get_by_function_id(PidFunctionID.GET_KP)
+            return await self.get_by_function_id(function_id=PidFunctionID.GET_KP)
 
         if self.api_version >= (0, 11, 0):
-            return await self.get_by_function_id(PidFunctionID.GET_SECONDARY_KP)
+            return await self.get_by_function_id(function_id=PidFunctionID.GET_SECONDARY_KP)
 
         raise FunctionNotImplementedError(
             f"{PidFunctionID.GET_SECONDARY_KP.name} is only supported in api version >= 0.11.0"
         )
 
-    async def set_ki(self, ki: int, config_id: int = 0) -> None:  # pylint: disable=invalid-name
+    async def set_ki(self, *, ki: int, config_id: int = 0) -> None:  # pylint: disable=invalid-name
         """
         Set the PID Ki parameter. The Kp, Ki, Kd parameters are stored in Q16.16 format.
 
@@ -646,7 +646,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         else:
             await self.__set_kx(PidFunctionID.SET_SECONDARY_KI, ki)
 
-    async def get_ki(self, config_id: int = 0) -> int:
+    async def get_ki(self, *, config_id: int = 0) -> int:
         """
         Get the PID Ki parameter. The Kp, Ki, Kd parameters are stored in Q16.16 format.
 
@@ -662,16 +662,16 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """
         assert config_id in (0, 1)
         if config_id == 0:
-            return await self.get_by_function_id(PidFunctionID.GET_KI)
+            return await self.get_by_function_id(function_id=PidFunctionID.GET_KI)
 
         if self.api_version >= (0, 11, 0):
-            return await self.get_by_function_id(PidFunctionID.GET_SECONDARY_KI)
+            return await self.get_by_function_id(function_id=PidFunctionID.GET_SECONDARY_KI)
 
         raise FunctionNotImplementedError(
             f"{PidFunctionID.GET_SECONDARY_KI.name} is only supported in api version >= 0.11.0"
         )
 
-    async def set_kd(self, kd: int, config_id: int = 0) -> None:  # pylint: disable=invalid-name
+    async def set_kd(self, *, kd: int, config_id: int = 0) -> None:  # pylint: disable=invalid-name
         """
         Set the PID Kd parameter. The Kp, Ki, Kd parameters are stored in Q16.16 format.
 
@@ -688,7 +688,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         else:
             await self.__set_kx(PidFunctionID.SET_SECONDARY_KD, kd)
 
-    async def get_kd(self, config_id: int = 0) -> int:
+    async def get_kd(self, *, config_id: int = 0) -> int:
         """
         Get the PID Kd parameter. The Kp, Ki, Kd parameters are stored in Q16.16 format.
 
@@ -704,16 +704,16 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """
         assert config_id in (0, 1)
         if config_id == 0:
-            return await self.get_by_function_id(PidFunctionID.GET_KD)
+            return await self.get_by_function_id(function_id=PidFunctionID.GET_KD)
 
         if self.api_version >= (0, 11, 0):
-            return await self.get_by_function_id(PidFunctionID.GET_SECONDARY_KD)
+            return await self.get_by_function_id(function_id=PidFunctionID.GET_SECONDARY_KD)
 
         raise FunctionNotImplementedError(
             f"{PidFunctionID.GET_SECONDARY_KD.name} is only supported in api version >= 0.11.0"
         )
 
-    async def set_input(self, value: int, return_output: bool = False) -> int | None:
+    async def set_input(self, *, value: int, return_output: bool = False) -> int | None:
         """
         Set the input, which is fed to the PID controller. The value is in Q16.16 format.
 
@@ -743,7 +743,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
 
         return None
 
-    async def set_setpoint(self, value: int, config_id: int = 0) -> None:
+    async def set_setpoint(self, *, value: int, config_id: int = 0) -> None:
         """
         Set the PID setpoint. The value is in Q16.16 format.
 
@@ -773,7 +773,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         except InvalidFormatError:
             raise ValueError("Invalid setpoint") from None
 
-    async def get_setpoint(self, config_id: int = 0) -> int:
+    async def get_setpoint(self, *, config_id: int = 0) -> int:
         """
         Get the PID setpoint. The value is in Q16.16 format.
 
@@ -793,17 +793,17 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """
         assert config_id in (0, 1)
         if config_id == 0:
-            return await self.get_by_function_id(PidFunctionID.GET_SETPOINT)
+            return await self.get_by_function_id(function_id=PidFunctionID.GET_SETPOINT)
 
         # Only allow the secondary parameter set on API version >=0.11.0
         if self.api_version >= (0, 11, 0):
-            return await self.get_by_function_id(PidFunctionID.GET_SECONDARY_SETPOINT)
+            return await self.get_by_function_id(function_id=PidFunctionID.GET_SECONDARY_SETPOINT)
 
         raise FunctionNotImplementedError(
             f"{PidFunctionID.GET_SECONDARY_SETPOINT.name} is only supported in api version >= 0.11.0"
         )
 
-    async def set_secondary_config(self, config_id: int) -> None:
+    async def set_secondary_config(self, *, config_id: int) -> None:
         """
         Set the configuration used when running in fallback mode.
 
@@ -843,9 +843,9 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
             raise FunctionNotImplementedError(
                 f"{PidFunctionID.GET_SECONDARY_PID_PARAMETER_SET.name} is only supported in api version >= 0.11.0"
             )
-        return await self.get_by_function_id(PidFunctionID.GET_SECONDARY_PID_PARAMETER_SET)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_SECONDARY_PID_PARAMETER_SET)
 
-    async def set_secondary_pid_update_interval(self, value: float):
+    async def set_secondary_pid_update_interval(self, *, value: float):
         """
         Set the update interval, when running in fallback mode using the secondary PID settings.
         The Controller will feed a value from the internal sensor to the secondary PID controller every {value} s.
@@ -870,7 +870,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         float:
             The number of seconds between updates with the backup sensor when running in fallback mode.
         """
-        return (await self.get_by_function_id(PidFunctionID.GET_FALLBACK_UPDATE_INTERVAL)) / 1000
+        return (await self.get_by_function_id(function_id=PidFunctionID.GET_FALLBACK_UPDATE_INTERVAL)) / 1000
 
     async def reset(self) -> None:
         """
@@ -884,7 +884,7 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
         """
         await self.__send_single_request(PidFunctionID.RESET_SETTINGS)
 
-    async def set_serial(self, serial: int) -> None:
+    async def set_serial(self, *, serial: int) -> None:
         """
         Set the serial number of the device
         Parameters
@@ -919,10 +919,10 @@ class PidController(Labnode):  # pylint: disable=too-many-public-methods
             raise FunctionNotImplementedError(
                 f"{PidFunctionID.GET_ACTIVE_CONNECTION_COUNT.name} is only supported in api version >= 0.11.0"
             )
-        return await self.get_by_function_id(PidFunctionID.GET_ACTIVE_CONNECTION_COUNT)
+        return await self.get_by_function_id(function_id=PidFunctionID.GET_ACTIVE_CONNECTION_COUNT)
 
     @override
-    async def get_by_function_id(self, function_id: PidFunctionID | int) -> Any:
+    async def get_by_function_id(self, *, function_id: PidFunctionID | int) -> Any:
         """
         Query a value by function id, instead of calling the named function.
 
